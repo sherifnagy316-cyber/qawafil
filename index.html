@@ -224,7 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.12';
+const GAME_VERSION = '2.13';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -587,7 +587,7 @@ function topbar() {
   return '<div class="topbar">' +
     '<span class="pill"><b>' + fmt(S.gold) + '</b> فضة</span>' +
     '<span class="pill teal">⭐ <b>' + fmt(S.rep) + '</b> سمعة</span>' +
-    '<span class="pill">يوم <b>' + fmt(S.day) + '</b></span>' +
+    '<span class="pill"><b>' + arNum(S.day, ['يوم','يومين','أيام','يوم']) + '</b></span>' +
     '</div>';
 }
 
@@ -743,6 +743,14 @@ SCREENS.home = function () {
     profileStrip() +
     '<div class="brand"><h1>طريق برقة</h1>' +
     '<p class="tag">طريق واحد. تلات أدوار. بضاعة ممكن تتسرق.</p></div>' +
+    (nyOn()
+      ? '<div class="card" style="border-color:var(--gold)"><b>كل سنة وانت طيب — قافلة رأس السنة شغالة</b>' +
+        '<p class="tiny muted" style="margin-top:6px">بيع الخان ×2 والتحدي اليومي مكافآته مضاعفة. ينتهي بعد ' + nyLeftText('end') + '.</p>' +
+        (nyGiftReady()
+          ? '<button class="btn sm" data-act="nygift" style="margin-top:8px">استلم هدية رأس السنة</button>'
+          : '<p class="tiny" style="color:var(--gold);margin-top:6px">هدية السنة دي اتلمت ✓</p>') + '</div>'
+      : '<div class="card"><div class="kv"><span class="muted">رأس السنة</span><b>بعد ' + nyLeftText('start') + '</b></div>' +
+        '<p class="tiny muted" style="margin-top:6px">في ٣١ ديسمبر و ١ يناير: ألعاب نارية، بيع الخان ×2، وتحدي احتفالي بمكافآت مضاعفة.</p></div>') +
     '<div class="stats">' +
       '<span class="pill">رحلات: <b>' + fmt(S.runs) + '</b></span>' +
       '<span class="pill">أعلى ربح: <b>' + fmt(S.best) + '</b></span>' +
@@ -924,7 +932,7 @@ function storeExpandCost() { return 400 + Math.max(0, storeCap() - STORE_MAX) * 
 
 SCREENS.daily = function () {
   const d = dailyState();
-  const rows = DAILY_POOL.map(function (def) {
+  const rows = dailyPool().map(function (def) {
     const t = d.tasks.filter(function (x) { return x.id === def.id; })[0] || { p: 0, claimed: false };
     const pct = Math.min(100, Math.round((t.p / def.target) * 100));
     const done = t.p >= def.target;
@@ -940,7 +948,9 @@ SCREENS.daily = function () {
     '</div>';
   }).join('');
   return '<div class="screen">' + topbar() +
-    '<div><h2>تحدي اليوم</h2><p class="small muted">٣ مهام بتتجدد كل يوم. فاضل ' + hoursLeftToday() + ' ساعة على يوم جديد.</p></div>' +
+    '<div><h2>تحدي اليوم' + (nyOn() ? ' — احتفالي' : '') + '</h2><p class="small muted">' +
+      (nyOn() ? 'مكافآت مضاعفة بمناسبة رأس السنة. ' : '') +
+      '٣ مهام بتتجدد كل يوم. ' + (hoursLeftToday() < 1 ? 'فاضل أقل من ساعة على يوم جديد.' : 'فاضل ' + arNum(hoursLeftToday(), ['ساعة','ساعتين','ساعات','ساعة']) + ' على يوم جديد.') + '</p></div>' +
     rows +
     '<div class="spacer"></div>' +
     '<button class="btn ghost" data-act="home">رجوع</button></div>';
@@ -1005,7 +1015,7 @@ SCREENS.trader = function () {
     '</div>' +
     '<div class="card">' +
       '<div style="display:flex;align-items:center;gap:12px">' +
-        '<div style="flex:1"><h3>من المخزن</h3><p class="why">معاك ' + (S.storeCrates || 0) + ' صندوق في مخزن البيت — تحمّلهم العربية ببلاش.</p></div>' +
+        '<div style="flex:1"><h3>من المخزن</h3><p class="why">معاك ' + crates(S.storeCrates || 0) + ' في مخزن البيت — تحمّلهم العربية ببلاش.</p></div>' +
         '<button class="btn sm ghost" style="width:auto;min-width:96px" data-act="loadstore"' + ((S.storeCrates || 0) < 1 || qty >= CART_MAX ? ' disabled' : '') + '>حمّل</button>' +
       '</div>' +
     '</div>' +
@@ -1078,6 +1088,63 @@ const DAILY_POOL = [
   { id: 'kills',  label: 'اقتل وحوش على الطريق', target: 10, gold: 800, rep: 3 },
   { id: 'profit', label: 'اربح في رحلة واحدة', target: 3000, gold: 1200, rep: 5 }
 ];
+// التحدي الاحتفالي: نفس المهام بمكافأة مضاعفة، ويرجع عادي لوحده بعد اليومين
+function dailyPool() {
+  if (!nyOn()) return DAILY_POOL;
+  return DAILY_POOL.map(function (t) {
+    return { id: t.id, label: t.label, target: t.target, gold: t.gold * 2, rep: t.rep * 2 };
+  });
+}
+// ===== حدث رأس السنة: مربوط بتاريخ الجهاز نفسه، شغال أوفلاين =====
+function nyOn() {
+  try { if (window.__ny) return true; } catch (e) {}
+  const n = new Date();
+  const m = n.getMonth() + 1, d = n.getDate();
+  return (m === 12 && d === 31) || (m === 1 && d === 1);
+}
+function nyYear() { const n = new Date(); return (n.getMonth() === 0) ? n.getFullYear() - 1 : n.getFullYear(); }
+function crates(n) { return arNum(n, ['صندوق', 'صندوقين', 'صناديق', 'صندوق']); }
+function arNum(n, forms) {
+  // forms: [مفرد، مثنى، ٣-١٠، ١١+]
+  n = Math.round(n);
+  if (n === 1) return forms[0];
+  if (n === 2) return forms[1];
+  if (n >= 3 && n <= 10) return n + ' ' + forms[2];
+  return n + ' ' + forms[3];
+}
+function nyTarget(which) {
+  const n = new Date();
+  if (which === 'start') return new Date(n.getFullYear(), 11, 31, 0, 0, 0); // بداية ٣١ ديسمبر ٠٠:٠٠
+  const y = n.getMonth() === 0 ? n.getFullYear() : n.getFullYear() + 1;
+  return new Date(y, 0, 2, 0, 0, 0);                                        // نهاية ١ يناير ٢٣:٥٩
+}
+function nyLeftText(which) {
+  const n = new Date();
+  const ms = Math.max(0, nyTarget(which) - n);
+  const h = Math.floor(ms / 3600000), mi = Math.floor((ms % 3600000) / 60000);
+  const dW = ['يوم', 'يومين', 'أيام', 'يوم'];
+  const hW = ['ساعة', 'ساعتين', 'ساعات', 'ساعة'];
+  const mW = ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'];
+  if (which === 'start') {
+    // العدّاد اللي قبل الحدث بيقرّب لفوق: «بعد ٥ أيام» مش «بعد ٤»
+    const ddS = Math.ceil(ms / 86400000);
+    if (ddS >= 2) return arNum(ddS, dW);
+    return arNum(Math.max(1, Math.ceil(ms / 3600000)), hW);
+  }
+  const dd = Math.floor(h / 24);
+  if (dd >= 1) {
+    let t = arNum(dd, dW);
+    if (h % 24 > 0) t += ' و' + arNum(h % 24, hW);
+    return t;
+  }
+  if (h >= 1) {
+    let t = arNum(h, hW);
+    if (mi > 0) t += ' و' + arNum(mi, mW);
+    return t;
+  }
+  return arNum(Math.max(1, mi), mW);
+}
+function nyGiftReady() { return nyOn() && S.nyGift !== nyYear(); }
 function todayKey() { const n = new Date(); return n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate(); }
 function hoursLeftToday() {
   const n = new Date();
@@ -1088,7 +1155,7 @@ function dailyState() {
   const d = S.daily;
   const key = todayKey();
   if (!d || d.key !== key) {
-    S.daily = { key: key, tasks: DAILY_POOL.map(function (t) { return { id: t.id, p: 0, claimed: false }; }) };
+    S.daily = { key: key, tasks: dailyPool().map(function (t) { return { id: t.id, p: 0, claimed: false }; }) };
   }
   return S.daily;
 }
@@ -1097,7 +1164,7 @@ function dailyAdd(kind, n) {
   let changed = false;
   d.tasks.forEach(function (t) {
     if (t.id !== kind || t.claimed) return;
-    const def = DAILY_POOL.filter(function (x) { return x.id === kind; })[0];
+    const def = dailyPool().filter(function (x) { return x.id === kind; })[0];
     if (t.p >= def.target) return;
     t.p = Math.min(def.target, t.p + n);
     if (t.p >= def.target) { toast('خلصت مهمة اليوم: ' + def.label + ' — استلم مكافأتها'); changed = true; }
@@ -1106,9 +1173,11 @@ function dailyAdd(kind, n) {
 }
 function dailySet(kind, value) {
   const d = dailyState();
-  d.tasks.forEach(function (t) { if (t.id === kind && !t.claimed && value > t.p) t.p = Math.min(DAILY_POOL.filter(function (x) { return x.id === kind; })[0].target, value); });
+  d.tasks.forEach(function (t) { if (t.id === kind && !t.claimed && value > t.p) t.p = Math.min(dailyPool().filter(function (x) { return x.id === kind; })[0].target, value); });
 }
 
+function plusNum(n) { return '\u2066+' + fmt(n) + '\u2069'; }
+function minusNum(n) { return '\u2066\u2212' + fmt(n) + '\u2069'; }
 function zoneLabel(bm) { return '\u2066' + bm.lo + '–' + bm.hi + '\u2069'; }
 // ساعات اليوم على الطريق: الفجر ٥، الضهر ١٢، المغرب ١٩
 function nightFactor(h) {
@@ -1610,7 +1679,10 @@ AFTER.world = function () {
     }
   }
 
-  function drawGround() {
+  let GCV = null, GCTX = null, GCAM = null;
+  const GM = 150;
+  // الأرض والطريق والتفاصيل بترسم مرة في كانفس مخزّن، وبعدها بنعمل بلِت — بدل ما نعيد رسم ~1200 شكل كل فريم
+  function drawGroundLayer(g, ox, oy, camx, camy, k) {
     if (!patS) {
       patS = ctx.createPattern(ART['ground-sand'], 'repeat');
       patR = ctx.createPattern(ART['ground-road'], 'repeat');
@@ -1619,12 +1691,13 @@ AFTER.world = function () {
       if (patR.setTransform) patR.setTransform(m);
     }
     const a = (TW / 2) / PX, b = (TH / 2) / PX;
-    const e = VW * 0.40 - (TW / 2) * (W.camx - W.camy);
-    const f = anchorY() - (TH / 2) * (W.camx + W.camy);
-    ctx.save();
-    ctx.transform(a, b, -a, b, e, f);
-    const u0 = (W.camx - 42) * PX, u1 = (W.camx + 42) * PX;
-    const v0 = (W.camy - 42) * PX, v1 = (W.camy + 42) * PX;
+    const e = VW * 0.40 - (TW / 2) * (camx - camy) + ox;
+    const f = anchorY() - (TH / 2) * (camx + camy) + oy;
+    g.save();
+    if (k && k !== 1) g.scale(k, k);
+    g.transform(a, b, -a, b, e, f);
+    const u0 = (camx - 42) * PX, u1 = (camx + 42) * PX;
+    const v0 = (camy - 42) * PX, v1 = (camy + 42) * PX;
     if (!PATS.ground_sand) {
       const keys = ['ground-sand', 'ground-road', 'g-gravel', 'g-rocky', 'g-grass', 'g-clay', 'city-pave', 'city-market'];
       keys.forEach(function (k) {
@@ -1643,13 +1716,13 @@ AFTER.world = function () {
       if (PATS.city_market && PATS.city_market.setTransform) {
         PATS.city_market.setTransform(new DOMMatrix([0.62, 0, 0, 0.62, 0, 0]));
       }
-      ctx.fillStyle = PATS.city_pave || patS;
-      ctx.fillRect(u0, v0, u1 - u0, v1 - v0);
+      g.fillStyle = PATS.city_pave || patS;
+      g.fillRect(u0, v0, u1 - u0, v1 - v0);
       if (PATS.city_market && W.shop) {
         const sy0 = (W.shop.y - 7) * PX, sy1 = (W.shop.y + 7) * PX;
         const sx0 = (W.shop.x - 8) * PX, sx1 = (W.shop.x + 8) * PX;
-        ctx.fillStyle = PATS.city_market;
-        ctx.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+        g.fillStyle = PATS.city_market;
+        g.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
       }
     } else {
       // بره المدينة: كل منطقة بأرضيتها ولونها
@@ -1658,30 +1731,30 @@ AFTER.world = function () {
         const by0 = Math.max(v0, bm.y1 * PX), by1 = Math.min(v1, bm.y0 * PX);
         if (by1 <= by0) continue;
         const pk = bm.key.replace('-', '_');
-        ctx.fillStyle = PATS[pk] || patS;
-        ctx.fillRect(u0, by0, u1 - u0, by1 - by0);
+        g.fillStyle = PATS[pk] || patS;
+        g.fillRect(u0, by0, u1 - u0, by1 - by0);
       }
     }
 
     // الطريق: مقاطع منفصلة (مفيش تقاطع مع نفسه)
-    const yA = W.camy - 42, yB = W.camy + 42, STEP = 0.5;
+    const yA = camy - 42, yB = camy + 42, STEP = 0.5;
     // المسار: شريط ضيق بحواف متعرجة، غامق على الحواف وفاتح في النص
     function band(half, jit, style) {
       const S2 = 0.22;
-      ctx.fillStyle = style;
+      g.fillStyle = style;
       for (let y = yA; y < yB; y += S2) {
         const x1 = roadX(y), x2 = roadX(y + S2);
         const l1 = x1 - half + (jit ? edgeN(y, 1) * jit : 0);
         const r1 = x1 + half + (jit ? edgeN(y, 2) * jit : 0);
         const l2 = x2 - half + (jit ? edgeN(y + S2, 1) * jit : 0);
         const r2 = x2 + half + (jit ? edgeN(y + S2, 2) * jit : 0);
-        ctx.beginPath();
-        ctx.moveTo(l1 * PX, y * PX);
-        ctx.lineTo(r1 * PX, y * PX);
-        ctx.lineTo(r2 * PX, (y + S2) * PX);
-        ctx.lineTo(l2 * PX, (y + S2) * PX);
-        ctx.closePath();
-        ctx.fill();
+        g.beginPath();
+        g.moveTo(l1 * PX, y * PX);
+        g.lineTo(r1 * PX, y * PX);
+        g.lineTo(r2 * PX, (y + S2) * PX);
+        g.lineTo(l2 * PX, (y + S2) * PX);
+        g.closePath();
+        g.fill();
       }
     }
     if (W.mode !== 'city') {
@@ -1696,20 +1769,40 @@ AFTER.world = function () {
           const sd = h1 > 0.5 ? 1 : -1;
           const dx = roadX(py) + sd * (ROAD_HALF + 0.35 + h2 * 2.6);
           const r = (0.22 + h2 * 0.5) * PX;
-          ctx.fillStyle = 'rgba(96,68,40,' + (0.10 + h1 * 0.12).toFixed(3) + ')';
-          ctx.beginPath(); ctx.ellipse(dx * PX, (py + h1 * 4) * PX, r, r * 0.62, 0, 0, 6.3); ctx.fill();
+          g.fillStyle = 'rgba(96,68,40,' + (0.10 + h1 * 0.12).toFixed(3) + ')';
+          g.beginPath(); g.ellipse(dx * PX, (py + h1 * 4) * PX, r, r * 0.62, 0, 0, 6.3); g.fill();
         }
       }
       for (let my = Math.floor(yA / 60) * 60; my < yB; my += 60) {
         if (my < END_Y + 6) continue;
         const mx = roadX(my);
-        ctx.fillStyle = 'rgba(46,32,18,.45)';
-        ctx.fillRect((mx - 0.55) * PX, my * PX, 1.1 * PX, 0.28 * PX);
-        ctx.fillStyle = 'rgba(236,222,190,.42)';
-        ctx.fillRect((mx - 0.55) * PX, (my - 0.2) * PX, 1.1 * PX, 0.13 * PX);
+        g.fillStyle = 'rgba(46,32,18,.45)';
+        g.fillRect((mx - 0.55) * PX, my * PX, 1.1 * PX, 0.28 * PX);
+        g.fillStyle = 'rgba(236,222,190,.42)';
+        g.fillRect((mx - 0.55) * PX, (my - 0.2) * PX, 1.1 * PX, 0.13 * PX);
       }
     }
-    ctx.restore();
+    g.restore();
+  }
+
+  function drawGround() {
+    const K = window.__gk || 1;
+    if (!GCV || GCV.width !== Math.round((VW + 2 * GM) * K) || GCV.height !== Math.round((VH + 2 * GM) * K)) {
+      GCV = document.createElement('canvas');
+      GCV.width = Math.round((VW + 2 * GM) * K); GCV.height = Math.round((VH + 2 * GM) * K);
+      GCTX = GCV.getContext('2d');
+      GCAM = null;
+    }
+    let dx = GCAM ? (W.camx - GCAM[0]) : 0, dy = GCAM ? (W.camy - GCAM[1]) : 0;
+    if (!GCAM || GCAM[2] !== W.mode || Math.abs((dx - dy) * (TW / 2)) > GM * 0.7 || Math.abs((dx + dy) * (TH / 2)) > GM * 0.7) {
+      GCAM = [W.camx, W.camy, W.mode];
+      GCTX.clearRect(0, 0, GCV.width, GCV.height);
+      drawGroundLayer(GCTX, GM, GM, W.camx, W.camy, K);
+      dx = 0; dy = 0;
+    }
+    const sx0 = GM + (dx - dy) * (TW / 2), sy0 = GM + (dx + dy) * (TH / 2);
+    if (K === 1) ctx.drawImage(GCV, Math.round(sx0), Math.round(sy0), VW, VH, 0, 0, VW, VH);
+    else ctx.drawImage(GCV, sx0 * K, sy0 * K, VW * K, VH * K, 0, 0, VW, VH);
 
     // ضوء الشمس من الشمال الغربي + تعتيم الأطراف
     if (!gradSun) {
@@ -1982,7 +2075,7 @@ AFTER.world = function () {
                 RUN.crates = Math.max(0, RUN.crates - lostN);
                 RUN.lost = (RUN.lost || 0) + lostN;
                 W.hp = Math.max(12, Math.round(playerMaxHp() / 2));
-                toast('اتكسّرت العربية! ضاع ' + lostN + ' صندوق — فاضل ' + RUN.crates);
+                toast('اتكسّرت العربية! ضاع ' + crates(lostN) + ' — فاضل ' + crates(RUN.crates));
                 if (RUN.crates <= 0) { W.foe = null; RUN.paused = true; go('sell'); return; }
               }
             }
@@ -2032,7 +2125,7 @@ AFTER.world = function () {
       }
       for (let i = W.nums.length - 1; i >= 0; i--) { W.nums[i].t -= dt; if (W.nums[i].t <= 0) W.nums.splice(i, 1); }
       if (W.slash) { W.slash.t -= dt; if (W.slash.t <= 0) W.slash = null; }
-    // لحاق فوري بدون تأخير ولا تنعيم — زي سيلكرود، بس الكاميرا محبوسة جوه حدود العالم
+    // لحاق فوري بدون تأخير ولا تنعيم، بس الكاميرا محبوسة جوه حدود العالم
     if (W.mode === 'city') {
       W.camx = W.px; W.camy = W.py;      // شكل المدينة متجمّد: الكاميرا بتتبع زي ما هي
     } else {
@@ -2084,12 +2177,71 @@ AFTER.world = function () {
     ctx.restore();
   }
 
+  // ألعاب نارية في سما الليل (31 ديسمبر و1 يناير) — إجرائية بالكامل، مفيش أرت مطلوب
+  function drawFireworks() {
+    const nf = nightFactor(W.hour || 12);
+    if (nf < 0.25) return;
+    const spots = [[0.44, 0.30, 0.0], [0.64, 0.20, 1.7], [0.84, 0.38, 3.4]];
+    const cols = ['#ffd479', '#ff9d6b', '#9be3ff', '#ffb3e6', '#fff2c4'];
+    for (let i = 0; i < spots.length; i++) {
+      const sx = spots[i][0] * VW, sy = spots[i][1] * VH, ph = (W.t + spots[i][2]) % 5.2;
+      if (ph > 1.6) continue;
+      const k = ph / 1.6;
+      const r = 12 + k * 96;
+      const a = Math.pow(1 - k, 1.5) * 0.95 * nf;
+      const drop = k * k * 22;
+      ctx.save();
+      ctx.globalAlpha = a;
+      // وميض القلب
+      const cg = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, 22 + 26 * k);
+      cg.addColorStop(0, 'rgba(255,240,200,.9)');
+      cg.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(sx, sy, 22 + 26 * k, 0, 6.3); ctx.fill();
+      // شرارات بخطوط — شكل انفجار واضح
+      ctx.lineCap = 'round';
+      for (let j = 0; j < 20; j++) {
+        const ang = (j / 20) * Math.PI * 2 + i * 0.7;
+        const ca = Math.cos(ang), sa = Math.sin(ang) * 0.8;
+        const px = sx + ca * r, py = sy + sa * r + drop;
+        const tx = sx + ca * r * 0.62, ty = sy + sa * r * 0.62 + drop * 0.5;
+        ctx.strokeStyle = cols[(j + i) % cols.length];
+        ctx.lineWidth = 2.4 * (1 - k) + 0.6;
+        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = cols[(j + i) % cols.length];
+        ctx.beginPath(); ctx.arc(px, py, 2.6 * (1 - k) + 0.7, 0, 6.3); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  function drawNyBadge() {
+    const txt = 'قافلة رأس السنة · بيع الخان ×2';
+    ctx.save();
+    ctx.font = '700 10px system-ui,sans-serif';
+    const w = ctx.measureText(txt).width + 18;
+    const x = (VW - w) / 2, y = 40;
+    ctx.fillStyle = 'rgba(28,20,14,.82)';
+    ctx.strokeStyle = 'rgba(232,180,90,.85)';
+    ctx.lineWidth = 1;
+    const rr = 11;
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y); ctx.lineTo(x + w - rr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + 19 - rr); ctx.quadraticCurveTo(x + w, y + 19, x + w - rr, y + 19);
+    ctx.lineTo(x + rr, y + 19); ctx.quadraticCurveTo(x, y + 19, x, y + 19 - rr);
+    ctx.lineTo(x, y + rr); ctx.quadraticCurveTo(x, y, x + rr, y); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd479';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, VW / 2, y + 9.5);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, VW, VH);
-    ctx.fillStyle = '#b99b74'; ctx.fillRect(0, 0, VW, VH);
+    if (!window.__nobase) { ctx.fillStyle = '#b99b74'; ctx.fillRect(0, 0, VW, VH); }
     if (!ART_READY) return;
-    drawBackdrop();
-    drawGround();
+    if (!window.__nopar) drawBackdrop();
+    if (!window.__noground) drawGround();
 
     const list = [];
     for (let i = 0; i < W.objs.length; i++) {
@@ -2123,6 +2275,20 @@ AFTER.world = function () {
           ctx.fillStyle = g;
           ctx.beginPath(); ctx.arc(s0[0], s0[1] - 62, 96, 0, 6.3); ctx.fill();
           sprite(ART.khan, kh.x, kh.y, 104, 36);
+          if (nyOn()) {
+            const nf2 = nightFactor(W.hour || 12);
+            const dots = [[-32, -88], [0, -98], [32, -88], [-16, -66], [16, -66]];
+            for (let q2 = 0; q2 < dots.length; q2++) {
+              const lx = s0[0] + dots[q2][0], ly = s0[1] + dots[q2][1];
+              const g2 = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 18);
+              g2.addColorStop(0, 'rgba(255,206,120,' + (0.7 + 0.3 * nf2).toFixed(2) + ')');
+              g2.addColorStop(1, 'rgba(255,150,60,0)');
+              ctx.fillStyle = g2;
+              ctx.beginPath(); ctx.arc(lx, ly, 18, 0, 6.3); ctx.fill();
+              ctx.fillStyle = '#ffe3b4';
+              ctx.beginPath(); ctx.arc(lx, ly, 2.3, 0, 6.3); ctx.fill();
+            }
+          }
         } });
       }
     }
@@ -2304,13 +2470,16 @@ AFTER.world = function () {
         // نور الفانوس حوالين القافلة بالليل
         const c0 = toScreen(W.px, W.py);
         const lg = ctx.createRadialGradient(c0[0], c0[1] - 30, 10, c0[0], c0[1] - 30, 150);
-        lg.addColorStop(0, 'rgba(255,196,110,' + (0.22 * nf).toFixed(3) + ')');
+        const warm = nyOn() ? 1.55 : 1;
+        lg.addColorStop(0, 'rgba(255,196,110,' + (0.22 * nf * warm).toFixed(3) + ')');
         lg.addColorStop(1, 'rgba(255,196,110,0)');
         ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(c0[0], c0[1] - 30, 150, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.arc(c0[0], c0[1] - 30, 150 * (nyOn() ? 1.18 : 1), 0, 6.3); ctx.fill();
       }
     }
-    if (W && W.mode === 'city') drawCityFrame();
+    if (W && W.mode !== 'city' && nyOn()) drawFireworks();
+    if (W && W.mode !== 'city' && nyOn()) drawNyBadge();
+    if (W && W.mode === 'city') { drawCityLanterns(); drawCityFrame(); }
     drawMini();
 
     const sh = document.getElementById('wshop');
@@ -2379,7 +2548,7 @@ AFTER.world = function () {
       if (z.classList.contains('danger') !== danger) z.classList.toggle('danger', danger);
       const txt = (W.mode === 'city' ? 'المدينة' : (biomeAt(W.py).name + ' · ' + zoneLabel(biomeAt(W.py)))) +
                   ' · ' + (isNight(W.hour || 12) ? '🌙 ' : '☀️ ') + fmtHour(W.hour || 12) +
-                  ' · مستوى ' + S.lv + ' · ' + RUN.crates + ' صندوق';
+                  ' · مستوى ' + S.lv + ' · ' + crates(RUN.crates);
       if (z.textContent !== txt) z.textContent = txt;
     }
     // العصا متطابقة مع حالة الإدخال — مفيش عصا بتفضل مرسومة من غير سبب
@@ -2451,6 +2620,27 @@ AFTER.world = function () {
       ctx.fillStyle = '#f0d9ac';
       ctx.fillText(label, lx, ly + 4);
       ctx.restore();
+    }
+  }
+
+  function drawCityLanterns() {
+    if (!nyOn() || !W || !W.objs) return;
+    const nf2 = nightFactor(W.hour || 12);
+    for (let i = 0; i < W.objs.length; i++) {
+      const o = W.objs[i];
+      if (o.type.indexOf('b-') !== 0) continue;
+      if (Math.abs(o.x - W.camx) > 14 || Math.abs(o.y - W.camy) > 16) continue;
+      const sp = toScreen(o.x, o.y);
+      const sz = propSize(o.type, o.s);
+      const hy = sp[1] - sz[0] * 0.86;
+      for (let j = -1; j <= 1; j++) {
+        const lx = sp[0] + j * 13, ly = hy + Math.abs(j) * 4;
+        const g2 = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 10);
+        g2.addColorStop(0, 'rgba(255,200,110,' + (0.42 + 0.40 * nf2).toFixed(2) + ')');
+        g2.addColorStop(1, 'rgba(255,150,60,0)');
+        ctx.fillStyle = g2;
+        ctx.beginPath(); ctx.arc(lx, ly, 10, 0, 6.3); ctx.fill();
+      }
     }
   }
 
@@ -2725,6 +2915,7 @@ AFTER.world = function () {
   }, 2200);
   window.__step = function (n) { for (let i = 0; i < n; i++) update(1 / 60); };
   window.__draw = function () { draw(); };
+  window.__tos = function (x, y) { return toScreen(x, y); };
   loadArt(function () { if (GEN !== WORLD_GEN) return; draw(); RAFID = requestAnimationFrame(frame); });
 };
 
@@ -2770,7 +2961,7 @@ function loseCrates(n, reason) {
   n = clamp(n, 0, RUN.crates);
   RUN.crates -= n;
   RUN.lost += n;
-  if (n > 0) RUN.log.push('ضاع ' + n + ' صندوق — ' + reason);
+  if (n > 0) RUN.log.push('ضاع ' + crates(n) + ' — ' + reason);
   return n;
 }
 
@@ -2791,7 +2982,7 @@ function ambushEvent() {
           RUN.strength -= 1;
           if (Math.random() < clamp(0.5 + wAtk() * 0.06, 0.3, 0.9)) { RUN.bonus = (RUN.bonus || 0) + 120; return { text: 'لحقته قبل ما يوصل. الحرامي وقع، ولقيت في جيبه 120 فضة.', loss: 0 }; }
           const n = loseCrates(2, 'العربية اتضربت وانت بعيد');
-          return { text: 'هرب منك ورجع للعربية.' + (n ? ' ضاع ' + n + ' صندوق.' : ''), loss: n };
+          return { text: 'هرب منك ورجع للعربية.' + (n ? ' ضاع ' + crates(n) + '.' : ''), loss: n };
         } },
       { label: 'استخدم حجر الحماية', hint: RUN.charm ? 'معاك واحد' : 'مش معاك', disabled: !RUN.charm, fn: function () {
           RUN.charm = false;
@@ -2815,7 +3006,7 @@ function ambushEvent() {
       { label: 'اجري', hint: 'بتسيب العربية تجري', fn: function () {
           if (Math.random() < 0.58) return { text: 'قطعت وانت حادف على الممر الضيق. محدش لحقك.', loss: 0 };
           const n = loseCrates(ri(2, 3), 'العربية اتكسرت وانت بتجري');
-          return { text: 'العربية اتزنقت في الصخر.' + (n ? ' ضاع ' + n + ' صندوق.' : ''), loss: n };
+          return { text: 'العربية اتزنقت في الصخر.' + (n ? ' ضاع ' + crates(n) + '.' : ''), loss: n };
         } },
       { label: 'اضرب من بعيد', hint: pTag() === 'range' ? 'سلاحك بيوصل قبلهم' : 'سلاحك مش بيوصل', disabled: pTag() !== 'range', fn: function () {
           if (Math.random() < clamp(0.45 + wAtk() * 0.08, 0.4, 0.9)) return { text: 'ضربت الأول من مسافة. واحد وقع والباقي وقفوا مكانهم، والعربية عدت.', loss: 0 };
@@ -2867,7 +3058,7 @@ function merchantEvent() {
     { label: 'اشتري', hint: '50 فضة', fn: function () {
         if (S.gold < 50) return { text: 'فتّشت في جيبك، مش معاك 50 فضة.', loss: 0 };
         S.gold -= 50; RUN.crates += 1; persist();
-        return { text: 'اشتريت صندوق بـ 50 فضة. بقى معاك ' + RUN.crates + ' صندوق.', loss: 0 };
+        return { text: 'اشتريت صندوق بـ 50 فضة. بقى معاك ' + crates(RUN.crates) + '.', loss: 0 };
       } },
     { label: 'كمّل', hint: '', fn: function () { return { text: 'كمّلت من غير ما تبص ورا.', loss: 0 }; } }
   ] };
@@ -2994,7 +3185,7 @@ SCREENS.khan = function () {
   return '<div class="screen">' + topbar() +
     '<div><h2>' + kh.name + '</h2><p class="small muted">خان على الطريق: بيشتري بضاعتك بسعر أقل من المدينة (' + kp + ' للصندوق بدل ' + RUN.price + ') وبيسيبك تقفل الرحلة هنا بدل ما ترجع.</p></div>' +
     '<div class="card">' +
-      '<div class="kv"><span class="muted">بضاعة معاك</span><b>' + RUN.crates + ' صندوق</b></div>' +
+      '<div class="kv"><span class="muted">بضاعة معاك</span><b>' + crates(RUN.crates) + '</b></div>' +
       '<div class="kv"><span class="muted">سعر الخان</span><b>' + kp + ' للصندوق</b></div>' +
       '<div class="kv"><span class="muted">هتاخد</span><b>+' + fmt(revenue) + '</b></div>' +
       '<div class="kv"><span class="muted">الصافي</span><b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + (net >= 0 ? '+' : '') + fmt(net) + '</b></div>' +
@@ -3052,7 +3243,7 @@ function autoNextRun() {
     RUN = { role: 'trader', roadId: road, qty: Math.min(CART_MAX, Math.max(1, Math.floor(S.gold / BUY_PRICE))), hire: false, charm: false, startHour: 14 + Math.random() * 4 };
     const cost = RUN.qty * BUY_PRICE;
     if (RUN.qty < 1 || cost > S.gold) { toast('التلقائي وقف: مش معاك فلوس كفاية'); go('home'); return; }
-    toast('التلقائي: رحلة جديدة بـ' + RUN.qty + ' صندوق');
+    toast('التلقائي: رحلة جديدة بـ' + crates(RUN.qty));
     startTrader();
   }, 2200);
 }
@@ -3062,7 +3253,7 @@ SCREENS.result = function () {
   const good = r.net >= 0;
   return '<div class="screen">' + topbar() +
     '<div class="center" style="padding:10px 0 4px">' +
-      '<div class="big ' + (good ? 'pos' : 'neg') + '">' + (good ? '+' : '') + fmt(r.net) + '</div>' +
+      '<div class="big ' + (good ? 'pos' : 'neg') + '">' + (good ? plusNum(r.net) : minusNum(Math.abs(r.net))) + '</div>' +
       '<p class="muted small">' + r.headline + '</p>' +
     '</div>' +
     '<div class="card">' + r.lines.map(function (l) {
@@ -3101,7 +3292,7 @@ SCREENS.thiefScout = function () {
         '<b>' + t.name + '</b><span class="stars">' + '★'.repeat(t.stars) + '</span>' +
       '</div>' +
       '<p class="why">' + t.road.emoji + ' ' + t.road.name + ' · ' + (t.escorts ? t.escorts + ' صياد' : 'من غير حماية') + '</p>' +
-      '<p class="tiny muted">حِمل حوالي ' + t.crates + ' صندوق</p>' +
+      '<p class="tiny muted">حِمل حوالي ' + crates(t.crates) + '</p>' +
     '</button>';
   }).join('');
   return '<div class="screen">' + topbar() +
@@ -3144,7 +3335,7 @@ AFTER.thiefApproach = function () {
 
 SCREENS.thiefEscape = function () {
   return '<div class="screen">' + topbar() +
-    '<div><h2>اهرب! 🏃</h2><p class="small muted">معاك ' + RUN.loot + ' صندوق. الصياد وراك. دوس بسرعة.</p></div>' +
+    '<div><h2>اهرب! 🏃</h2><p class="small muted">معاك ' + crates(RUN.loot) + '. الصياد وراك. دوس بسرعة.</p></div>' +
     '<div class="card">' +
       '<p class="tiny muted">المسافة</p><div class="bar"><i id="escbar" style="width:0%"></i></div>' +
       '<p class="tiny muted" style="margin-top:8px">الصياد</p><div class="bar red"><i id="chasebar" style="width:0%"></i></div>' +
@@ -3180,8 +3371,8 @@ function caught() {
     role: 'thief', net: -fine,
     headline: 'اتقبض عليك. رجعت نص اللي لميته وبعدها غرامة.',
     lines: [
-      ['اللي لميته', RUN.loot + ' صندوق'],
-      ['اللي رجع للقافلة', lost + ' صندوق'],
+      ['اللي لميته', crates(RUN.loot)],
+      ['اللي رجع للقافلة', crates(lost)],
       ['غرامة', '−' + fmt(fine)],
       ['الفضة دلوقتي', fmt(S.gold) + ' فضة']
     ],
@@ -3198,9 +3389,9 @@ function escaped() {
     role: 'thief', net: sold,
     headline: 'هربت. البضاعة بقت فلوس.',
     lines: [
-      ['بضاعة مسروقة', RUN.loot + ' صندوق'],
+      ['بضاعة مسروقة', crates(RUN.loot)],
       ['سعر قرية اللصوص', '60 للصندوق'],
-      ['الفلوس', '+' + fmt(sold)],
+      ['الفلوس', plusNum(sold)],
       ['سمعتك', '+1']
     ],
     note: 'السرقة بتدفع 60% من سعر السوق. التجارة الشرعية بتدفع أكتر — لو عندك صبر.'
@@ -3225,7 +3416,7 @@ SCREENS.hunterContract = function () {
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
         '<b>' + c.name + '</b><span class="stars">' + '★'.repeat(c.stars) + '</span>' +
       '</div>' +
-      '<p class="why">' + c.road.emoji + ' ' + c.road.name + ' · ' + c.crates + ' صندوق</p>' +
+      '<p class="why">' + c.road.emoji + ' ' + c.road.name + ' · ' + crates(c.crates) + '</p>' +
       '<p class="tiny muted">أجرك: ' + fmt(c.fee) + ' فضة</p>' +
     '</button>';
   }).join('');
@@ -3256,8 +3447,8 @@ function finishHunter() {
     role: 'hunter', net: pay,
     headline: survived ? 'القافلة وصلت. شغلك خلص.' : 'القافلة اتسرقت في الطريق.',
     lines: [
-      ['الأجر', survived ? '+' + fmt(RUN.fee) : '0'],
-      ['مكافأة', '+' + fmt(RUN.bonus || 0)],
+      ['الأجر', survived ? plusNum(RUN.fee) : '0'],
+      ['مكافأة', plusNum(RUN.bonus || 0)],
       ['صناديق وصلت', RUN.crates + ' من ' + (RUN.crates + RUN.lost)],
       ['سمعتك', survived ? '+1' : '−1']
     ],
@@ -3339,19 +3530,28 @@ const EXTRA_HANDLERS = {
     go('khan');
   },
   khanclose: function () { if (RUN) RUN.paused = false; go('road'); },
+  nygift: function () {
+    if (!nyGiftReady()) { toast('هدية السنة دي اتلمت خلاص'); return; }
+    const gift = 5000;
+    S.gold += gift; S.rep += 10; S.nyGift = nyYear();
+    persist();
+    toast('هدية رأس السنة: +' + fmt(gift) + ' فضة و+10 سمعة');
+    sfx('level'); render();
+  },
   khansell: function () {
     if (RUN && RUN.crates > 0) dailyAdd('crates', RUN.crates);
     if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
-    const kp = Math.round(RUN.price * KHAN_CUT);
+    const nyMul = nyOn() ? 2 : 1;
+    const kp = Math.round(RUN.price * KHAN_CUT) * nyMul;
     const revenue = RUN.crates * kp;
     S.gold += revenue;
     RUN.result = {
       role: 'trader', net: revenue - RUN.spent,
       headline: 'قفلت الرحلة في ' + (RUN.khan ? RUN.khan.name : 'الخان') + '.',
       lines: [
-        ['بعت', RUN.crates + ' صندوق × ' + kp],
-        ['الإيراد', '+' + fmt(revenue)],
-        ['التكلفة', '−' + fmt(RUN.spent)],
+        ['بعت', crates(RUN.crates) + ' × ' + kp + (nyMul > 1 ? ' (×2 رأس السنة)' : '')],
+        ['الإيراد', plusNum(revenue)],
+        ['التكلفة', minusNum(RUN.spent)],
         ['الفضة دلوقتي', fmt(S.gold)]
       ],
       note: 'الخان بيدفع أقل من المدينة — بس بيوصل بك لبر الأمان قبل الحاجز.'
@@ -3460,7 +3660,7 @@ const EXTRA_HANDLERS = {
     S.gold -= c;
     S.storeCap = storeCap() + 10;
     persist(); sfx('level');
-    toast('وسّعت المخزن — السعة بقت ' + storeCap() + ' صندوق');
+    toast('وسّعت المخزن — السعة بقت ' + crates(storeCap()));
     render();
   },
   storebuy: function (d) {
@@ -3505,8 +3705,8 @@ const EXTRA_HANDLERS = {
       headline: revenue >= RUN.spent ? 'ربحت في الرحلة دي.' : 'الرحلة خسرت. حصل.',
       lines: [
         ['بعت', RUN.crates + ' صندوق × ' + RUN.price],
-        ['الإيراد', '+' + fmt(revenue)],
-        ['التكلفة', '−' + fmt(RUN.spent)],
+        ['الإيراد', plusNum(revenue)],
+        ['التكلفة', minusNum(RUN.spent)],
         ['الفضة دلوقتي', fmt(S.gold)]
       ],
       note: RUN.lost ? ('ضاع في الطريق ' + RUN.lost + ' صندوق. الطريق الآمن بيدفع أقل بس بيوصل.' ) : 'وصلت بكل البضاعة. الطريق النضيف بيكسب أقل، بس مفيش فيه خسارة.'
@@ -3755,6 +3955,7 @@ if (location.search.indexOf('selftest') >= 0) {
 /* لقطات الشاشة للتجربة فقط: ?screen=اسم الشاشة */
 (function devShot() {
   const q = new URLSearchParams(location.search);
+  if (q.get('ny')) { window.__ny = 1; try { render(); } catch (e) {} }   // مفتاح تجريبي: ?ny=1
   const s = q.get('screen');
   if (!s) return;
   if (q.get('fz')) window.__freeze = 1;   // تجميد قبل أي لوب عشان اللقطات تبقى ثابتة
@@ -3813,7 +4014,7 @@ if (location.search.indexOf('selftest') >= 0) {
   else if (s === 'event') { RUN = { role: 'trader', road: ROADS[2], total: 32, p: 12, crates: 6, spent: 600, lost: 0, log: [], price: 0, charm: true }; RUN.event = ambushEvent(); }
   else if (s === 'city') { RUN = { role: 'trader', road: ROADS[1], total: 24, p: 24, crates: 4, spent: 500, lost: 0, log: [], price: 0 }; enterCity(); return; }
   else if (s === 'sell') { RUN = { role: 'trader', road: ROADS[1], total: 24, p: 24, crates: 4, spent: 500, lost: 1, log: [], price: 0, hire: true }; }
-  else if (s === 'result') { RUN = { role: 'trader', result: { role: 'trader', net: 380, headline: 'ربحت', lines: [['بضاعة اتباعت', '700'], ['تكلفة الرحلة', '500'], ['خسارة في الطريق', '1 صندوق']], note: '' } }; }
+  else if (s === 'result') { RUN = { role: 'trader', result: { role: 'trader', net: 380, headline: 'ربحت', lines: [['بضاعة اتباعت', '700'], ['تكلفة الرحلة', '500'], ['خسارة في الطريق', crates(1)]], note: '' } }; }
   else if (s === 'thiefScout') { RUN = { role: 'thief' }; }
   else if (s === 'thiefApproach') { RUN = { role: 'thief' }; RUN.target = RUN.targets ? RUN.targets[0] : null; if (!RUN.target) { RUN = { role: 'thief' }; } }
   else if (s === 'thiefEscape') { RUN = { role: 'thief', loot: 4 }; }
