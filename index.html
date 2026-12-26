@@ -224,7 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.13';
+const GAME_VERSION = '2.14';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -425,6 +425,13 @@ function persist() {
     SAVE_OK = false;
   }
 }
+
+// حفظ تلقائي: عند إغلاق/تصغير التطبيق + كل ٢٠ ثانية — عشان تقدم اللاعب ما يضيعش لو قفل في نص رحلة
+function persistSafe() { try { persist(); } catch (e) {} }
+window.addEventListener('pagehide', persistSafe);
+window.addEventListener('beforeunload', persistSafe);
+document.addEventListener('visibilitychange', function () { if (document.hidden) persistSafe(); });
+setInterval(persistSafe, 20000);
 
 function saveCode() { return SAVE_CODE_PREFIX + JSON.stringify(S); }
 
