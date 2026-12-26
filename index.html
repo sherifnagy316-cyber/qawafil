@@ -1015,6 +1015,12 @@ const MOUNTS = [
   { id: 'elephant', name: 'فيل', price: 3000, spd: 1.12, hp: 190, tonic: 300, art: 'mount-ele',
     desc: 'أثقل حيوان — بيتحمل معظم الضرب واللصوص بتخاف منه' }
 ];
+const KHANS = [
+  { y: 426, name: 'خان الحصى' },
+  { y: 326, name: 'خان الوادي' },
+  { y: 216, name: 'خان المراعي' }
+];
+const KHAN_CUT = 0.78;          // الخان بيدفع أقل من المدينة — حل نجاة مش سوق
 const ROAD_HALF = 1.3;                  // عرض المسار ~تلت اللي كان
 const SPD_MUL = 5;                    // سرعة القافلة ×٥ بطلب شريف
 const WALK_SPD = 3.4 * SPD_MUL, RUN_SPD = 7.4 * SPD_MUL;   // ١٧ / ٣٧ وحدة/ث — النسبة بينهم ~٢.٢×
@@ -1042,7 +1048,7 @@ const ART_LIST = ['ground-sand', 'ground-road', 'palm', 'rock', 'ruins', 'tent',
   'b-stable', 'b-pharmacy', 'b-trade', 'b-house1', 'b-house2', 'b-house3',
   'b-stall-red', 'b-stall-blue', 'b-stall-yellow', 'b-well',
   'p-crates', 'p-jars', 'p-awning', 'p-palm2',
-  'mount-horse', 'mount-croc', 'mount-ele'];
+  'mount-horse', 'mount-croc', 'mount-ele', 'khan'];
 let ART_READY = false, ART_LEFT = ART_LIST.length, ART_STARTED = false, ART_WAIT = [];
 
 function loadArt(done) {
@@ -1147,12 +1153,13 @@ function buildWorld() {
     lv = Math.min(lv, Math.max(bm.lo, S.lv + 3));      // مفيش وحش بيفوقك بكتير على نفس الطريق
     mobs.push(mkMob(roadX(my) + side, my, lv));
   }
+  const khans = KHANS.map(function (k) { return { x: roadX(k.y), y: k.y, name: k.name }; });
   W = {
     px: roadX(START_Y), py: START_Y,
     camx: roadX(START_Y), camy: START_Y,
     t: 0, moving: false, walk: 0, run: false, lock: 0,
     objs: objs, evs: evs, joy: null, arrived: false, ev: null,
-    mobs: mobs, hp: playerMaxHp(), maxhp: playerMaxHp(), parts: [], shake: 0, hitStop: 0, spd: 0,
+    mobs: mobs, khans: khans, hp: playerMaxHp(), maxhp: playerMaxHp(), parts: [], shake: 0, hitStop: 0, spd: 0,
     nums: [], strike: null, slash: null,
     char: p ? p.char : null
   };
@@ -1250,6 +1257,7 @@ SCREENS.world = function () {
     '</div>' +
     '<button class="wshop" id="wshop" data-act="market" style="display:none">السوق</button>' +
     '<button class="wshop" id="wstable" data-act="stable" style="display:none;top:170px">الإسطبل</button>' +
+    '<button class="wshop" id="wkhan" data-act="khan" style="display:none;top:224px">الخان</button>' +
     '<div class="whint" id="whint">اسحب في أي حتة عشان القافلة تمشي</div>' +
     '<div class="wjoy" id="wjoy"><i></i></div>' +
     '<div class="wfight" id="wfight"><div class="ftop"><b id="fname">قاطع طريق</b><span id="fmeta"></span></div><div class="fbar"><i id="fhp"></i></div>' +
@@ -1833,6 +1841,21 @@ AFTER.world = function () {
         ctx.beginPath(); ctx.arc(s[0] + 16, s[1] - 34, 3, 0, Math.PI * 2); ctx.fill();
       } });
     }
+    if (W.mode !== 'city' && W.khans) {
+      for (let i = 0; i < W.khans.length; i++) {
+        const kh = W.khans[i];
+        if (Math.abs(kh.x - W.camx) > 22 || Math.abs(kh.y - W.camy) > 24) continue;
+        list.push({ k: kh.x + kh.y - 0.01, f: function () {
+          const s0 = toScreen(kh.x, kh.y);
+          const g = ctx.createRadialGradient(s0[0], s0[1] - 62, 4, s0[0], s0[1] - 62, 96);
+          g.addColorStop(0, 'rgba(255,198,112,.40)');
+          g.addColorStop(1, 'rgba(255,198,112,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(s0[0], s0[1] - 62, 96, 0, 6.3); ctx.fill();
+          sprite(ART.khan, kh.x, kh.y, 104, 36);
+        } });
+      }
+    }
     list.push({ k: W.px + W.py, f: function () {
       // حلقة ضوء + ظل قوي تحت القافلة: تثبيت على الأرض وإحساس بالوزن
       const s = toScreen(W.px, W.py);
@@ -1993,6 +2016,11 @@ AFTER.world = function () {
 
     const sh = document.getElementById('wshop');
     if (sh) sh.style.display = (W.py < END_Y + 14) ? 'block' : 'none';
+    const kb = document.getElementById('wkhan');
+    if (kb) {
+      const near = W.mode !== 'city' && (W.khans || []).some(function (kh) { return Math.hypot(W.px - kh.x, W.py - kh.y) < 4.2; });
+      kb.style.display = near ? 'block' : 'none';
+    }
     const stb = document.getElementById('wstable');
     if (stb) {
       const near = W.mode === 'city' && Math.hypot(W.px - (CITY_W / 2 + 3.6), W.py - (CITY_H / 2 + 0.2)) < 3.4;
@@ -2613,6 +2641,27 @@ SCREENS.stable = function () {
     '</div>';
 };
 
+SCREENS.khan = function () {
+  const kh = RUN.khan || { name: 'الخان' };
+  if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
+  const kp = Math.round(RUN.price * KHAN_CUT);
+  const revenue = RUN.crates * kp;
+  const net = revenue - RUN.spent;
+  return '<div class="screen">' + topbar() +
+    '<div><h2>' + kh.name + '</h2><p class="small muted">خان على الطريق: بيشتري بضاعتك بسعر أقل من المدينة (' + kp + ' للصندوق بدل ' + RUN.price + ') وبيسيبك تقفل الرحلة هنا بدل ما ترجع.</p></div>' +
+    '<div class="card">' +
+      '<div class="kv"><span class="muted">بضاعة معاك</span><b>' + RUN.crates + ' صندوق</b></div>' +
+      '<div class="kv"><span class="muted">سعر الخان</span><b>' + kp + ' للصندوق</b></div>' +
+      '<div class="kv"><span class="muted">هتاخد</span><b>+' + fmt(revenue) + '</b></div>' +
+      '<div class="kv"><span class="muted">الصافي</span><b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + (net >= 0 ? '+' : '') + fmt(net) + '</b></div>' +
+    '</div>' +
+    '<p class="tiny muted">المدينة بتدفع أكتر — الخان حل نجاة لما الطريق يتسد.</p>' +
+    '<div class="spacer"></div>' +
+    '<button class="btn" data-act="khansell">بيع واقفل الرحلة</button>' +
+    '<button class="btn ghost" data-act="khanclose">كمّل الطريق</button>' +
+    '</div>';
+};
+
 SCREENS.sell = function () {
   if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
   const revenue = RUN.crates * RUN.price;
@@ -2916,6 +2965,34 @@ const EXTRA_HANDLERS = {
     if (el) { el.textContent = SAVE_OK ? 'متحفظ' : 'مش متحفظ'; el.classList.remove('no'); el.classList.toggle('no', !SAVE_OK); }
     sfx('coin');
     toast(SAVE_OK ? 'اتحفظ — تقدمك محفوظ' : 'الحفظ مش شغال في المتصفح ده');
+  },
+  khan: function () {
+    if (!W || !W.khans) return;
+    const kh = W.khans.filter(function (k) { return Math.hypot(W.px - k.x, W.py - k.y) < 4.2; })[0];
+    if (!kh) return;
+    RUN.khan = kh;
+    RUN.paused = true;
+    sfx('market');
+    go('khan');
+  },
+  khanclose: function () { if (RUN) RUN.paused = false; go('road'); },
+  khansell: function () {
+    if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
+    const kp = Math.round(RUN.price * KHAN_CUT);
+    const revenue = RUN.crates * kp;
+    S.gold += revenue;
+    RUN.result = {
+      role: 'trader', net: revenue - RUN.spent,
+      headline: 'قفلت الرحلة في ' + (RUN.khan ? RUN.khan.name : 'الخان') + '.',
+      lines: [
+        ['بعت', RUN.crates + ' صندوق × ' + kp],
+        ['الإيراد', '+' + fmt(revenue)],
+        ['التكلفة', '−' + fmt(RUN.spent)],
+        ['الفضة دلوقتي', fmt(S.gold)]
+      ],
+      note: 'الخان بيدفع أقل من المدينة — بس بيوصل بك لبر الأمان قبل الحاجز.'
+    };
+    endRun(RUN.result);
   },
   stable: function () { RUN.paused = true; go('stable'); },
   stableclose: function () { if (RUN) RUN.paused = false; go('road'); },
