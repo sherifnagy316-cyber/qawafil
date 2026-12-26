@@ -224,7 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.11';
+const GAME_VERSION = '2.12';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -285,18 +285,18 @@ function makeStock() {
 /* ---------- الشخصيات والأسلحة ---------- */
 
 const CHARS = [
-  { id:'eu-male',    origin:'eu', gender:'m', name:'يوحنا',   role:'تاجر بيزنطي',   line:'قماش ونحاس. بيساوم قبل ما يرفع إيده.' },
-  { id:'eu-male-2',  origin:'eu', gender:'m', name:'نيقولا',  role:'حرس شاب',       line:'لسه صغير، بس أول واحد بيتقدم.' },
-  { id:'eu-male-3',  origin:'eu', gender:'m', name:'ديمتري',  role:'مقاتل تقيل',    line:'مشي كتير، وشايل تقل أكتر.' },
-  { id:'eu-female',  origin:'eu', gender:'f', name:'ماريا',   role:'تاجرة أسواق',   line:'بتعرف سعر كل حاجة قبل ما تسأل.' },
-  { id:'eu-female-2',origin:'eu', gender:'f', name:'أندرونيكا',role:'صاحبة خان',     line:'الخان بتاعها بيعرف كل اللي بيمشي على الطريق.' },
-  { id:'eu-female-3',origin:'eu', gender:'f', name:'إيريني',  role:'حارسة قافلة',   line:'اتعلمت تحمي قبل ما تتعلم تبيع.' },
-  { id:'cn-male',    origin:'cn', gender:'m', name:'لي وِن',  role:'تاجر حرير',     line:'حرير وورق. بيمشي على الطريق الشرقي.' },
-  { id:'cn-male-2',  origin:'cn', gender:'m', name:'ژانغ هو', role:'تاجر خيول',     line:'بيشتري الخيل ويبيعها. بيعرف الطريق من غير خريطة.' },
-  { id:'cn-male-3',  origin:'cn', gender:'m', name:'وو شان',  role:'حرس قافلة',     line:'جرح واحد في وشه، وقصة مش بيحكيها.' },
-  { id:'cn-female',  origin:'cn', gender:'f', name:'مي لينغ', role:'رامية',         line:'دقيقة، وسريعة، ومش بتضيع سهم.' },
-  { id:'cn-female-2',origin:'cn', gender:'f', name:'سو هوا',  role:'ست القافلة',    line:'بتدير القافلة والحساب بنفس الإيد.' },
-  { id:'cn-female-3',origin:'cn', gender:'f', name:'شيا يان', role:'كشّافة',        line:'بتشوف قبل الكل، وبترجع بالخبر.' },
+  { id:'eu-male',    origin:'eu', gender:'m', name:'يعقوب',   role:'تاجر بيزنطي',   line:'قماش ونحاس. بيساوم قبل ما يرفع إيده.' },
+  { id:'eu-male-2',  origin:'eu', gender:'m', name:'حمزة',  role:'حرس شاب',       line:'لسه صغير، بس أول واحد بيتقدم.' },
+  { id:'eu-male-3',  origin:'eu', gender:'m', name:'خالد',  role:'مقاتل تقيل',    line:'مشي كتير، وشايل تقل أكتر.' },
+  { id:'eu-female',  origin:'eu', gender:'f', name:'زينب',   role:'تاجرة أسواق',   line:'بتعرف سعر كل حاجة قبل ما تسأل.' },
+  { id:'eu-female-2',origin:'eu', gender:'f', name:'فاطمة',role:'صاحبة خان',     line:'الخان بتاعها بيعرف كل اللي بيمشي على الطريق.' },
+  { id:'eu-female-3',origin:'eu', gender:'f', name:'سلمى',  role:'حارسة قافلة',   line:'اتعلمت تحمي قبل ما تتعلم تبيع.' },
+  { id:'cn-male',    origin:'cn', gender:'m', name:'سليمان',  role:'تاجر حرير',     line:'حرير وورق. بيمشي على الطريق الشرقي.' },
+  { id:'cn-male-2',  origin:'cn', gender:'m', name:'إدريس', role:'تاجر خيول',     line:'بيشتري الخيل ويبيعها. بيعرف الطريق من غير خريطة.' },
+  { id:'cn-male-3',  origin:'cn', gender:'m', name:'عبد الله',  role:'حرس قافلة',     line:'جرح واحد في وشه، وقصة مش بيحكيها.' },
+  { id:'cn-female',  origin:'cn', gender:'f', name:'مريم', role:'رامية',         line:'دقيقة، وسريعة، ومش بتضيع سهم.' },
+  { id:'cn-female-2',origin:'cn', gender:'f', name:'خديجة',  role:'ست القافلة',    line:'بتدير القافلة والحساب بنفس الإيد.' },
+  { id:'cn-female-3',origin:'cn', gender:'f', name:'رقية', role:'كشّافة',        line:'بتشوف قبل الكل، وبترجع بالخبر.' },
   { id:'af-male',    origin:'af', gender:'m', name:'موسى',    role:'تاجر قوافل',    line:'بيعرف الطريق من تمبكتو للبحر.' },
   { id:'af-female',  origin:'af', gender:'f', name:'أمينة',   role:'ست القافلة',    line:'بتشيل الحساب والسلاح في نفس الإيد.' }
 ];
@@ -314,10 +314,10 @@ const WEAPONS = {
     { id:'crossbow',     name:'قوس نشّاب',  ico:'', atk:3, def:0, tag:'range',  note:'بتضرب قبل ما يوصلوا' }
   ],
   cn: [
-    { id:'polearm',  name:'داو',            ico:'', atk:4, def:0, tag:'heavy', note:'شفرة طويلة، ضربة واحدة كفاية' },
+    { id:'polearm',  name:'سيف عريض',            ico:'', atk:4, def:0, tag:'heavy', note:'شفرة طويلة، ضربة واحدة كفاية' },
     { id:'bow',      name:'قوس وسهام',      ico:'', atk:3, def:0, tag:'range', note:'بتضرب من بعيد قبل ما يبدأ الكمين' },
     { id:'spear-t',  name:'رمح بشرّابة',    ico:'', atk:2, def:1, tag:'reach', note:'مدى أطول، وبيمنع اللي بيقرب' },
-    { id:'jian',     name:'جيان',           ico:'', atk:3, def:1, tag:'fast',  note:'سريع، وبيوازن بين الضربة والدفاع' }
+    { id:'jian',     name:'سيف مقوّس',           ico:'', atk:3, def:1, tag:'fast',  note:'سريع، وبيوازن بين الضربة والدفاع' }
   ]
 };
 
@@ -1171,6 +1171,9 @@ const ART_LIST = ['ground-sand', 'ground-road', 'palm', 'rock', 'ruins', 'tent',
   'g-gravel', 'g-rocky', 'g-grass', 'g-clay', 'city-pave', 'city-market',
   'people-1', 'people-2', 'people-3', 'people-4',
   'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5',
+  'hero-cn-0', 'hero-cn-1', 'hero-cn-2', 'hero-cn-3', 'hero-cn-4', 'hero-cn-5',
+  'hero-af-0', 'hero-af-1', 'hero-af-2', 'hero-af-3', 'hero-af-4', 'hero-af-5',
+  'far-dunes',
   'b-stable', 'b-pharmacy', 'b-trade', 'b-house1', 'b-house2', 'b-house3',
   'b-stall-red', 'b-stall-blue', 'b-stall-yellow', 'b-well',
   'p-crates', 'p-jars', 'p-awning', 'p-palm2',
@@ -1492,17 +1495,61 @@ AFTER.world = function () {
             isoY(x, y) - isoY(W.camx, W.camy) + anchorY() + oy];
   }
 
+  // الشمس: الارتفاع والميل حسب الساعة. 5..19 نهار، والظهر أعلى نقطة.
+  function sunInfo(h) {
+    h = (h == null ? 12 : h);
+    const day = h >= 5.2 && h <= 19.2;
+    if (!day) return { day: false, elev: 0, dir: 0 };
+    const t = (h - 5.2) / 14;                 // 0 عند الشروق، 1 عند الغروب
+    return { day: true, elev: Math.sin(Math.PI * t), dir: (t - 0.5) * 2 };
+  }
+  const SHADOW_CACHE = {};
+  function silhouette(img) {
+    const key = img.src || (img.__sid || '');
+    if (key && SHADOW_CACHE[key]) return SHADOW_CACHE[key];
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth || img.width;
+    c.height = img.naturalHeight || img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, c.width, c.height);
+    if (key) SHADOW_CACHE[key] = c;
+    return c;
+  }
+  // ظل حقيقي: صورة الكائن نفسها مسقوطة على الأرض، ممدودة ومائلة حسب الشمس
+  function castShadow(img, sx, sy, w, hpx, soft) {
+    const su = sunInfo(W && W.hour);
+    if (!img || !img.complete || !img.naturalWidth) return;
+    if (!su.day) {
+      // بالليل: بقعة فانوس صغيرة تحت الكائن بدل ظل الشمس
+      const g0 = ctx.createRadialGradient(sx, sy, 1, sx, sy, Math.max(8, w * 0.55));
+      g0.addColorStop(0, 'rgba(255,206,140,.16)');
+      g0.addColorStop(1, 'rgba(255,206,140,0)');
+      ctx.fillStyle = g0;
+      ctx.beginPath(); ctx.ellipse(sx, sy, Math.max(9, w * 0.6), Math.max(4, w * 0.24), 0, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(10,8,6,.30)';
+      ctx.beginPath(); ctx.ellipse(sx, sy, Math.max(4, w * 0.30), Math.max(2, w * 0.12), 0, 0, 6.3); ctx.fill();
+      return;
+    }
+    const len = 0.16 + (1 - su.elev) * 0.42;      // الظهر قصير، الفجر والمغرب طويل
+    const skew = su.dir * 0.62;                    // اتجاه الظل مع الشمس
+    const alpha = (0.24 - 0.09 * su.elev) * (soft ? 0.85 : 1);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.transform(1, 0, skew, -len, 0, 0);
+    ctx.globalAlpha = Math.max(0.10, alpha);
+    ctx.drawImage(silhouette(img), -w / 2, -hpx, w, hpx);
+    ctx.restore();
+  }
   function sprite(img, x, y, hpx, shadow) {
     if (!img) return;
     const iw = img.naturalWidth || img.width || 0, ih = img.naturalHeight || img.height || 0;
     if (!iw || !ih || img.complete === false) return;
     const s = toScreen(x, y);
     const w = iw * (hpx / ih);
-    if (shadow) {
-      ctx.beginPath();
-      ctx.ellipse(s[0], s[1], shadow, shadow * 0.4, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(44,28,16,.26)'; ctx.fill();
-    }
+    if (shadow) castShadow(img, s[0], s[1], w, hpx, shadow < 14);
     ctx.drawImage(img, s[0] - w / 2, s[1] - hpx, w, hpx);
   }
 
@@ -1536,6 +1583,31 @@ AFTER.world = function () {
     if (type === 'rock') return [26 * s, 14 * s];
     if (type === 'ruins') return [64 * s, 26 * s];
     return [46 * s, 22 * s];
+  }
+
+  // parallax: طبقات بتتحرك أبطأ من اللاعب — عمق من غير 3D
+  function drawBackdrop() {
+    if (W.mode === 'city' || window.__nopar) return;
+    const far = ART['far-dunes'];
+    if (!far || !far.complete || !far.naturalWidth) return;
+    const csx = isoX(W.camx, W.camy), csy = isoY(W.camx, W.camy);
+    const nf = nightFactor(W.hour || 12);
+    // طبقتين من نفس الأفق بسرعتين مختلفتين: البعيدة أبطأ وأخف
+    const layers = [
+      { h: VH * 0.17, y: VH * 0.055, sp: 0.10, a: 0.34 - 0.12 * nf },
+      { h: VH * 0.24, y: VH * 0.135, sp: 0.22, a: 0.52 - 0.18 * nf }
+    ];
+    for (let L = 0; L < layers.length; L++) {
+      const ly = layers[L];
+      const lw = far.naturalWidth * (ly.h / far.naturalHeight);
+      const off = -(((csx * ly.sp) % lw) + lw) % lw;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.12, ly.a);
+      for (let x = off - lw; x < VW + lw; x += lw) {
+        ctx.drawImage(far, x, ly.y + (csy * ly.sp * 0.10) % (VH * 0.04), lw, ly.h);
+      }
+      ctx.restore();
+    }
   }
 
   function drawGround() {
@@ -1707,6 +1779,10 @@ AFTER.world = function () {
     if (W.hitStop > 0) { W.hitStop -= dt; return; }
     autoStep();
     W.t += dt;
+    // كاميرا: تقرب في المعركة والجري وتوسّع في الوقوف، وميل خفيف مع الوقت
+    const zt = (W.foe && !W.foe.dead) ? 1.14 : (W.moving ? (W.run ? 1.09 : 1.04) : 0.96);
+    W.zoom = (W.zoom || 1) + (zt - (W.zoom || 1)) * Math.min(1, dt * 2.2);
+    W.tilt = 0.010 * Math.sin(W.t * 0.33);
     if (W.shake) W.shake = Math.max(0, W.shake - dt * 26);
     if (W.parts && W.parts.length) {
       for (let i = W.parts.length - 1; i >= 0; i--) {
@@ -1965,10 +2041,54 @@ AFTER.world = function () {
     }
   }
 
+  // كل أصل وله إيقاعه: خطوة أوروبية ثابتة، صينية سريعة، إفريقية تقيلة
+  const HERO_ANIM = {
+    eu: { bob: 1.7, lean: 0.028, lunge: 7, breath: 0.9 },
+    cn: { bob: 1.2, lean: 0.020, lunge: 8, breath: 0.7 },
+    af: { bob: 2.5, lean: 0.050, lunge: 6, breath: 1.2 }
+  };
+  function heroOrigin() {
+    try { return (S.profile && S.profile.origin) || 'eu'; } catch (e) { return 'eu'; }
+  }
+  function heroArt(fr) {
+    const a = ART['hero-' + heroOrigin() + '-' + fr];
+    if (a && a.complete && a.naturalWidth) return a;
+    return ART['hero-' + fr];
+  }
+  function drawHero() {
+    const org = heroOrigin();
+    const P = HERO_ANIM[org] || HERO_ANIM.eu;
+    const moving = !!W.moving;
+    const fr = moving ? (Math.floor(W.walk) % 6) : 0;
+    const img = heroArt(fr);
+    if (!img || !img.complete || !img.naturalWidth) return;
+    const s = toScreen(W.px + 1.9, W.py + 0.5);
+    const hpx = 62;
+    const w = img.naturalWidth * (hpx / img.naturalHeight);
+    const bob = moving ? Math.abs(Math.sin(W.walk * 1.15)) * P.bob : Math.sin(W.t * 1.9) * P.breath;
+    const faceLeft = (W.lastX !== undefined && W.lastX < -0.18);
+    let lean = moving ? (W.run ? P.lean * 1.8 : P.lean) : 0;
+    let lunge = 0;
+    if (W.strike && W.strike.t > 0) {
+      const k = Math.min(1, 1 - W.strike.t / 0.34);
+      const e = Math.sin(Math.PI * k);
+      lunge = e * P.lunge;
+      lean += e * 0.16;
+    }
+    castShadow(img, s[0], s[1], w, hpx, true);
+    ctx.save();
+    ctx.translate(s[0], s[1] - bob);
+    if (faceLeft) { ctx.scale(-1, 1); }
+    ctx.rotate(faceLeft ? -lean : lean);
+    ctx.drawImage(img, -w / 2 + (faceLeft ? -lunge : lunge), -hpx, w, hpx);
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, VW, VH);
     ctx.fillStyle = '#b99b74'; ctx.fillRect(0, 0, VW, VH);
     if (!ART_READY) return;
+    drawBackdrop();
     drawGround();
 
     const list = [];
@@ -2020,8 +2140,7 @@ AFTER.world = function () {
       if (RUN && RUN.mount && RUN.mount.hp > 0) {
         sprite(ART[RUN.mount.art], W.px - 1.5, W.py + 0.9, RUN.mount.id === 'elephant' ? 80 : RUN.mount.id === 'croc' ? 44 : 64, 16);
       }
-      const fr = W.moving ? (Math.floor(W.walk) % 6) : 0;
-      sprite(ART['hero-' + fr], W.px + 1.9, W.py + 0.5, 56, 13);
+      drawHero();
     } });
     if (W.mode === 'city' && W.npcs) {
       for (let i = 0; i < W.npcs.length; i++) {
@@ -2044,12 +2163,23 @@ AFTER.world = function () {
             sprite(fs0, mb.x, mb.y, 24, 17); ctx.restore();
           }
         } else {
-          sprite(fs0, mb.x, mb.y, 50 + mb.lv * 2 + (mb.hitT > 0 ? 5 : 0), 12);
+          const ph = (W.t * 2.6) + (mb.x + mb.y) * 0.7;
+          const breathe = Math.sin(ph) * 1.4;
+          const hit = mb.hitT > 0 ? 1 : 0;
+          const lunge = hit ? 0 : Math.sin(ph * 0.9) * 0.6;
+          const hM = 50 + mb.lv * 2 + (hit ? 5 : 0) - breathe * 0.6;
+          sprite(fs0, mb.x + lunge * 0.4, mb.y, hM, 12);
         }
       } });
     }
     list.sort(function (a, b) { return a.k - b.k; });
+    const camZ = W.zoom || 1;
+    ctx.save();
+    ctx.translate(VW * 0.5, VH * 0.66);
+    ctx.scale(camZ, camZ * (1 + (W.tilt || 0)));
+    ctx.translate(-VW * 0.5, -VH * 0.66);
     for (let i = 0; i < list.length; i++) list[i].f();
+    ctx.restore();
 
     if (W.parts && W.parts.length) {
       for (let i = 0; i < W.parts.length; i++) {
@@ -2572,15 +2702,27 @@ AFTER.world = function () {
     ctx.restore();
   }
 
-  let last = performance.now();
+  let last = performance.now(), lastFrameAt = 0, wdT = -1;
   function frame(now) {
     if (GEN !== WORLD_GEN) { return; }
     if (window.__freeze) { RAFID = 0; return; }
     if ((SCREEN !== 'world' && SCREEN !== 'road') || !document.getElementById('worldcv')) { RAFID = 0; return; }
+    if (now - lastFrameAt < 6) { RAFID = requestAnimationFrame(frame); return; }
+    lastFrameAt = now;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     update(dt); draw();
     RAFID = requestAnimationFrame(frame);
   }
+  // watchdog: لو العالم المفروض شغال والوقت واقف، نطلب فريم تاني بدل ما يتجمد
+  setInterval(function () {
+    if (GEN !== WORLD_GEN) return;
+    if (SCREEN !== 'road' && SCREEN !== 'world') return;
+    if (!W || (typeof RUN !== 'undefined' && RUN && RUN.paused)) return;
+    if (document.hidden) return;
+    if (!document.getElementById('worldcv')) return;
+    if (W.t === wdT) { lastFrameAt = 0; RAFID = requestAnimationFrame(frame); }
+    wdT = W.t;
+  }, 2200);
   window.__step = function (n) { for (let i = 0; i < n; i++) update(1 / 60); };
   window.__draw = function () { draw(); };
   loadArt(function () { if (GEN !== WORLD_GEN) return; draw(); RAFID = requestAnimationFrame(frame); });
@@ -3617,6 +3759,10 @@ if (location.search.indexOf('selftest') >= 0) {
   if (!s) return;
   if (q.get('fz')) window.__freeze = 1;   // تجميد قبل أي لوب عشان اللقطات تبقى ثابتة
   S.profile = { origin: 'eu', gender: 'm', charId: 'eu-male', weaponId: 'crossbow' };
+  if (q.get('org')) {
+    const o = q.get('org');
+    S.profile = { origin: o, gender: q.get('gen') || 'm', charId: o + '-' + (q.get('gen') || 'm'), weaponId: (typeof WEAPONS !== 'undefined' && WEAPONS[o]) ? WEAPONS[o][0].id : 'crossbow' };
+  }
   if (s === 'home') { /* زي ما هو */ }
   else if (s === 'origin') { NEWP = {}; }
   else if (s === 'genderPick') { NEWP = { origin: 'eu' }; }
@@ -3638,6 +3784,7 @@ if (location.search.indexOf('selftest') >= 0) {
       const h = document.getElementById('whint'); if (h) h.style.opacity = '0';
     }
     if (q.get('at') && W) { W.py = Number(q.get('at')); W.px = roadX(W.py); W.camx = W.px; W.camy = W.py; }
+    if (q.get('hour') && W) { W.hour = Number(q.get('hour')); }
     if (q.get('stop')) window.__stopY = Number(q.get('stop'));
     if (q.get('dbg3')) setTimeout(function () {
       const c = document.getElementById('worldcv');
