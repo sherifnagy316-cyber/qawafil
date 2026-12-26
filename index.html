@@ -169,7 +169,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .wovl{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(12,8,6,.06) 0%,rgba(12,8,6,.34) 38%,rgba(12,8,6,.62) 100%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .wcard{width:100%;max-width:520px;background:#1d1716;border:1px solid #3b3132;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:82%;overflow:auto}
 .wcard h2{margin:0 0 8px;font-size:20px}
-.whud{display:flex;gap:8px;justify-content:center}
+.whud{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;font-size:13px}
+.whud .pill{padding:5px 10px;font-size:13px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -187,7 +188,7 @@ const SAVE_VERSION = 2;
 const SAVE_CODE_PREFIX = 'QAWAFIL1:';
 
 const DEFAULT_SAVE = {
-  v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1,
+  v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1, lv: 1, xp: 0,
   traderRuns: 0, thiefRuns: 0, hunterRuns: 0, lastRun: null, savedAt: 0, profile: null,
   bag: [], stock: null
 };
@@ -322,6 +323,8 @@ function migrate(raw) {
   } else {
     out.profile = null;
   }
+  out.lv = Math.max(1, Math.floor(Number(out.lv) || 1));
+  out.xp = Math.max(0, Math.floor(Number(out.xp) || 0));
   if (!Array.isArray(out.bag)) out.bag = [];
   if (!Array.isArray(out.stock) || !out.stock.length) out.stock = makeStock();
   out.v = Math.max(Number(out.v) || 0, SAVE_VERSION);
@@ -374,6 +377,88 @@ function importCode(code) {
 /* ---------- أدوات الواجهة ---------- */
 
 let toastTimer = null, toastShownAt = 0, toastWatch = null;
+
+/* ===== الصوت: كله متولّد بالكود — مفيش ملفات ولا حقوق ===== */
+const AUD = { ctx: null, master: null, musicGain: null, drone: null, pulse: null, danger: 0 };
+
+function audioInit() {
+  if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    AUD.ctx = new AC();
+    AUD.master = AUD.ctx.createGain(); AUD.master.gain.value = 0.85; AUD.master.connect(AUD.ctx.destination);
+    AUD.musicGain = AUD.ctx.createGain(); AUD.musicGain.gain.value = 0.16; AUD.musicGain.connect(AUD.master);
+    startMusic();
+  } catch (e) { AUD.ctx = null; }
+}
+
+function tone(freq, dur, type, vol, slideTo) {
+  const c = AUD.ctx; if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, c.currentTime);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), c.currentTime + dur);
+  g.gain.setValueAtTime(0.0001, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(vol || 0.3, c.currentTime + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+  o.connect(g); g.connect(AUD.master);
+  o.start(); o.stop(c.currentTime + dur + 0.02);
+}
+
+function noise(dur, vol, hp) {
+  const c = AUD.ctx; if (!c) return;
+  const n = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, n, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 400;
+  const g = c.createGain(); g.gain.value = vol || 0.25;
+  src.connect(f); f.connect(g); g.connect(AUD.master);
+  src.start();
+}
+
+function sfx(kind) {
+  if (!AUD.ctx) return;
+  try {
+    if (kind === 'hit') { noise(0.10, 0.30, 900); tone(150, 0.12, 'triangle', 0.28, 70); }
+    else if (kind === 'crit') { noise(0.14, 0.36, 700); tone(190, 0.16, 'square', 0.22, 60); tone(880, 0.07, 'sine', 0.14); }
+    else if (kind === 'hurt') { noise(0.13, 0.26, 300); tone(110, 0.18, 'sawtooth', 0.24, 55); }
+    else if (kind === 'die') { tone(240, 0.35, 'triangle', 0.26, 55); noise(0.2, 0.18, 200); }
+    else if (kind === 'level') { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.22, 'sine', 0.26); }, i * 90); }); }
+    else if (kind === 'step') { noise(0.05, 0.07, 250); }
+    else if (kind === 'ui') { tone(760, 0.06, 'sine', 0.16); }
+    else if (kind === 'market') { tone(520, 0.1, 'sine', 0.2); setTimeout(function () { tone(700, 0.12, 'sine', 0.18); }, 80); }
+    else if (kind === 'city') { tone(392, 0.5, 'sine', 0.18); setTimeout(function () { tone(523, 0.5, 'sine', 0.14); }, 120); }
+    else if (kind === 'coin') { tone(1046, 0.07, 'square', 0.12); setTimeout(function () { tone(1318, 0.09, 'square', 0.1); }, 60); }
+  } catch (e) {}
+}
+
+function startMusic() {
+  const c = AUD.ctx; if (!c) return;
+  const mk = function (freq, det, gain) {
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = det;
+    f.type = 'lowpass'; f.frequency.value = 320;
+    g.gain.value = gain;
+    o.connect(f); f.connect(g); g.connect(AUD.musicGain); o.start();
+    return { o: o, f: f, g: g };
+  };
+  AUD.drone = [mk(73.4, 0, 0.5), mk(110, 7, 0.35), mk(146.8, -6, 0.2)];
+  AUD.pulse = setInterval(function () {
+    if (!AUD.ctx || AUD.ctx.state !== 'running') return;
+    const d = AUD.danger;
+    if (d > 0.35) tone(d > 0.7 ? 196 : 174, 0.09, 'triangle', 0.05 + d * 0.05);
+  }, 620);
+}
+
+function setDanger(v) {
+  if (!AUD.ctx) return;
+  AUD.danger = v;
+  const cut = 260 + v * 900;
+  if (AUD.drone) AUD.drone.forEach(function (d) { try { d.f.frequency.value = cut; } catch (e) {} });
+}
 
 function hideToast() {
   const t = document.getElementById('toastmsg');
@@ -714,6 +799,8 @@ function startRole(role) {
   if (role === 'hunter') go('hunterContract');
 }
 
+document.addEventListener('pointerdown', function () { audioInit(); }, { once: true });
+
 document.addEventListener('click', function (e) {
   const el = e.target.closest('[data-act]');
   if (!el) return;
@@ -866,6 +953,28 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && WORLD_CTL) WORLD_CTL.dropInput();
 });
 
+function needXp(lv) { return Math.round(60 * Math.pow(lv, 1.45)); }
+function playerMaxHp() { return 60 + (S.lv - 1) * 16; }
+function playerDmg() { return 28 + (typeof wAtk === 'function' ? wAtk() : 0) * 2 + (S.lv - 1) * 3; }
+function mobName(lv) { return lv <= 2 ? 'لص صغير' : lv <= 4 ? 'قاطع طريق' : lv <= 6 ? 'فارس متمرد' : 'زعيم القبيلة'; }
+function spawnParts(x, y, n, col) {
+  if (!W) return;
+  if (!W.parts) W.parts = [];
+  for (let i = 0; i < n && W.parts.length < 70; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.5 + Math.random() * 1.7;
+    W.parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, t: 0.45 + Math.random() * 0.4, life: 0.85, col: col || '#d8bd8c' });
+  }
+}
+
+function mkMob(x, y, lv) {
+  const hp = 45 + lv * 18;
+  return {
+    x: x, y: y, hx: x, hy: y, lv: lv, hp: hp, maxhp: hp, dmg: 5 + lv * 2,
+    xp: 14 + lv * 10, name: mobName(lv), isMob: true,
+    dead: false, deadT: 0, respawnAt: 0, hitT: 0, cd: 1.2, slow: 0, strikeT: 0
+  };
+}
+
 function buildWorld() {
   const p = prof();
   const evs = (RUN.events || []).map(function (e) {
@@ -893,15 +1002,87 @@ function buildWorld() {
   objs.push({ x: sx0 + 1.0, y: START_Y + 6.0, type: 'palm', s: 0.95 });
   objs.push({ x: sx0 - 4.5, y: START_Y + 5.5, type: 'rock', s: 0.9 });
   objs.push({ x: sx0 + 4.5, y: START_Y + 9.0, type: 'ruins', s: 0.95 });
+  // وحوش على الطريق والعراء: ضعيفة عند البداية وأقوى كل ما تتقدم
+  const mobs = [];
+  for (let my = END_Y + 16; my < START_Y - 12; my += 34) {
+    const prog = (START_Y - my) / (START_Y - END_Y);
+    const lv = Math.min(9, 1 + Math.floor(prog * 8));
+    const side = (hash2(my, 3) > 0.5 ? 1 : -1) * (1.4 + hash2(my, 7) * 2.4);
+    mobs.push(mkMob(roadX(my) + side, my, lv));
+  }
   W = {
     px: roadX(START_Y), py: START_Y,
     camx: roadX(START_Y), camy: START_Y,
     t: 0, moving: false, walk: 0, run: false, lock: 0,
     objs: objs, evs: evs, joy: null, arrived: false, ev: null,
+    mobs: mobs, hp: playerMaxHp(), maxhp: playerMaxHp(), parts: [], shake: 0, hitStop: 0, spd: 0,
     nums: [], strike: null, slash: null,
     char: p ? p.char : null
   };
   RUN.paused = false;
+}
+
+/* ===== مدينة تتحرك جوّاها ===== */
+const CITY_W = 36, CITY_H = 36;
+
+function tinted(key, col) {
+  const ck = 'tint_' + key + '_' + col;
+  if (ART[ck]) return ART[ck];
+  const src = ART[key];
+  if (!src || !src.complete || !src.naturalWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = src.naturalWidth; c.height = src.naturalHeight;
+  const g = c.getContext('2d');
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  ART[ck] = c;
+  return c;
+}
+
+function buildCity() {
+  const cx = CITY_W / 2, cy = CITY_H / 2;
+  const objs = [];
+  for (let a = 0; a < 26; a++) {
+    const ang = (a / 26) * Math.PI * 2;
+    const r = 14.5 + (a % 3) * 0.6;
+    objs.push({ x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r, type: 'ruins', s: 1.7 + (a % 2) * 0.3 });
+  }
+  objs.push({ x: cx - 8, y: cy - 2, type: 'tent', s: 1.6 });
+  objs.push({ x: cx - 5.5, y: cy + 4, type: 'tent', s: 1.35 });
+  objs.push({ x: cx + 8, y: cy - 3, type: 'tent', s: 1.5 });
+  objs.push({ x: cx + 6, y: cy + 5, type: 'tent', s: 1.3 });
+  objs.push({ x: cx + 1, y: cy + 8, type: 'tent', s: 1.2 });
+  objs.push({ x: cx - 10, y: cy + 8, type: 'rock', s: 1.3 });
+  objs.push({ x: cx + 11, y: cy + 8, type: 'rock', s: 1.2 });
+  objs.push({ x: cx - 11, y: cy - 8, type: 'palm', s: 1.5 });
+  objs.push({ x: cx + 12, y: cy - 9, type: 'palm', s: 1.4 });
+  objs.push({ x: cx - 2, y: cy - 11, type: 'palm', s: 1.3 });
+  const shop = { x: cx + 0.5, y: cy - 5 };
+  const gate = { x: cx, y: cy + 13.5 };
+  objs.push({ x: shop.x, y: shop.y, type: 'tent', s: 1.9 });
+  objs.push({ x: gate.x - 3.4, y: gate.y, type: 'ruins', s: 1.8 });
+  objs.push({ x: gate.x + 3.4, y: gate.y, type: 'ruins', s: 1.8 });
+  const npcs = [];
+  for (let i = 0; i < 5; i++) {
+    const ang = (i / 5) * Math.PI * 2 + 0.6;
+    npcs.push({ x: cx + Math.cos(ang) * 6.5, y: cy + Math.sin(ang) * 5.5, k: i % 2 ? 'hero-1' : 'hero-4' });
+  }
+  return {
+    mode: 'city',
+    px: cx, py: cy + 10, camx: cx, camy: cy + 10,
+    t: 0, moving: false, walk: 0, run: false, lock: 0,
+    objs: objs, evs: [], joy: null, arrived: true, ev: null,
+    mobs: [], hp: playerMaxHp(), maxhp: playerMaxHp(),
+    nums: [], strike: null, slash: null, parts: [], shake: 0, hitStop: 0, spd: 0,
+    shop: shop, gate: gate, npcs: npcs, shopLock: 0
+  };
+}
+
+function enterCity() {
+  W = buildCity();
+  if (RUN) RUN.paused = false;
+  go('road');
 }
 
 /* واجهة الشاشة */
@@ -911,6 +1092,7 @@ SCREENS.world = function () {
     '<div class="whud">' +
       '<span class="pill"><b id="wcrates">' + RUN.crates + '</b> صندوق</span>' +
       '<span class="pill teal">' + RUN.road.name + '</span>' +
+      '<span class="pill"><b id="wlv">' + S.lv + '</b> مستوى · <b id="whp">' + playerMaxHp() + '</b> صحة</span>' +
     '</div>' +
     '<button class="wexit" data-act="exitworld">خروج</button>' +
     '<button class="wshop" id="wshop" data-act="market" style="display:none">السوق</button>' +
@@ -999,8 +1181,11 @@ AFTER.world = function () {
   function anchorY() { return W && W.ev ? VH * 0.34 : VH * 0.74; }
 
   function toScreen(x, y) {
-    return [isoX(x, y) - isoX(W.camx, W.camy) + VW * 0.40,
-            isoY(x, y) - isoY(W.camx, W.camy) + anchorY()];
+    const sh = W.shake || 0;
+    const ox = sh ? (Math.random() - 0.5) * sh : 0;
+    const oy = sh ? (Math.random() - 0.5) * sh * 0.7 : 0;
+    return [isoX(x, y) - isoX(W.camx, W.camy) + VW * 0.40 + ox,
+            isoY(x, y) - isoY(W.camx, W.camy) + anchorY() + oy];
   }
 
   function sprite(img, x, y, hpx, shadow) {
@@ -1086,7 +1271,18 @@ AFTER.world = function () {
   }
 
   function update(dt) {
+    if (W.hitStop > 0) { W.hitStop -= dt; return; }
     W.t += dt;
+    if (W.shake) W.shake = Math.max(0, W.shake - dt * 26);
+    if (W.parts && W.parts.length) {
+      for (let i = W.parts.length - 1; i >= 0; i--) {
+        const pt = W.parts[i];
+        pt.t -= dt;
+        if (pt.t <= 0) { W.parts.splice(i, 1); continue; }
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        pt.vx *= 0.94; pt.vy *= 0.94;
+      }
+    }
     if (W.lock) W.lock = Math.max(0, W.lock - dt);
     if (!RUN.paused && !W.ev) {
       const py0 = W.py;
@@ -1106,8 +1302,13 @@ AFTER.world = function () {
         const run = m > 0.62;
         // وانت في معركة السرعة بتتحدد: تقدر تبعد بشق الأنفس بس مش تسبقه بفرق كبير
         const engaged = W.foe && !W.foe.dead;
-        const base = (run ? RUN_SPD : WALK_SPD);
-        const sp = Math.min(base, engaged ? 11 : 1e9) * off * dt;
+        const base = Math.min((run ? RUN_SPD : WALK_SPD), engaged ? 11 : 1e9);
+        // وزن: تسارع بسيط بدل ما تبقى خطية
+        W.spd = (W.spd || 0) + (base - (W.spd || 0)) * Math.min(1, dt * 9);
+        const sp = W.spd * off * dt;
+        W.lastX = (wx / n); W.lastY = (wy / n);
+        W.stepT = (W.stepT || 0) + sp;
+        if (W.stepT > 1.1) { W.stepT = 0; sfx('step'); }
         W.px += (wx / n) * sp;
         W.py += (wy / n) * sp;
         W.walk += sp * (run ? 3.9 : 3.1);
@@ -1115,10 +1316,30 @@ AFTER.world = function () {
         W.run = run;
       } else {
         W.walk = 0; W.run = false;
+        // تباطؤ قصير عند الوقوف بدل القطع المفاجئ
+        if (W.spd > 0.6 && W.lastX !== undefined) {
+          const glide = W.spd * dt * 0.55;
+          W.px += W.lastX * glide; W.py += W.lastY * glide;
+          W.spd = Math.max(0, W.spd - dt * 70);
+        } else W.spd = 0;
       }
-      W.px = clamp(W.px, 3.5, MAP_W - 3.5);
-      W.py = clamp(W.py, END_Y - 2, START_Y + 1);
-      RUN.p = clamp(((W.py - START_Y) / (END_Y - START_Y)) * RUN.total, 0, RUN.total);
+      if (W.mode === 'city') {
+        W.px = clamp(W.px, 4, CITY_W - 4);
+        W.py = clamp(W.py, 4, CITY_H - 4);
+        const dShop = Math.hypot(W.px - W.shop.x, W.py - W.shop.y);
+        if (dShop > 4.6) W.shopLock = 0;
+        if (dShop < 2.6 && !W.shopLock) { W.shopLock = 1; sfx('market'); RUN.paused = true; go('market'); return; }
+        const dGate = Math.hypot(W.px - W.gate.x, W.py - W.gate.y);
+        if (dGate < 2.3) {
+          RUN.paused = true;
+          if (RUN.role === 'trader') go('sell'); else finishHunter();
+          return;
+        }
+      } else {
+        W.px = clamp(W.px, 3.5, MAP_W - 3.5);
+        W.py = clamp(W.py, END_Y - 2, START_Y + 1);
+        RUN.p = clamp(((W.py - START_Y) / (END_Y - START_Y)) * RUN.total, 0, RUN.total);
+      }
 
       for (let i = 0; i < W.evs.length; i++) {
         const e = W.evs[i];
@@ -1127,17 +1348,32 @@ AFTER.world = function () {
         if (e.y >= yLo && e.y <= yHi && Math.abs(W.px - e.x) < 7) {
           e.done = true;
           if (e.type === 'ambush' && !W.foe) {
-            const lv = 3 + Math.floor(Math.random() * 4);
-            W.foe = {
-              x: roadX(W.py - 4.2), y: W.py - 4.2, hp: 100, maxhp: 100, cd: 1.5, hitT: 0, slow: 0,
-              lv: lv, name: 'قاطع طريق', dead: false, deadT: 0, strikeT: 0
-            };
-            toast('كمين! قاطع طريق ليفل ' + lv + ' جاي ناحية القافلة');
+            const mb = mkMob(roadX(W.py - 4.2), W.py - 4.2, Math.max(2, S.lv + 1));
+            W.mobs.push(mb);
+            W.foe = mb; mb.cd = 1.5;
+            toast('كمين! ' + mb.name + ' ليفل ' + mb.lv + ' جاي ناحية القافلة');
           } else {
             W.ev = buildEvent(e.type); W.ev.kind = e.type;
             render(); return;
           }
         }
+      }
+      // وحوش: بترجع تظهر بعد ٤٥ ثانية، وأقرب وحش حي بيدخل المعركة لوحده
+      for (let i = 0; i < W.mobs.length; i++) {
+        const m = W.mobs[i];
+        if (m.dead && !m.deadT && W.t >= m.respawnAt) {
+          m.dead = false; m.hp = m.maxhp; m.x = m.hx; m.y = m.hy; m.cd = 1.2; m.hitT = 0; m.slow = 0;
+        }
+      }
+      if (!W.foe) {
+        let best = null, bd = 3.8;
+        for (let i = 0; i < W.mobs.length; i++) {
+          const m = W.mobs[i];
+          if (m.dead) continue;
+          const d = Math.hypot(m.x - W.px, m.y - W.py);
+          if (d < bd) { bd = d; best = m; }
+        }
+        if (best) { W.foe = best; best.cd = 1.2; }
       }
       if (W.foe) {
         const f = W.foe;
@@ -1158,18 +1394,25 @@ AFTER.world = function () {
             f.cd = 1.5; f.strikeT = 0.45;
             if (W.guard > 0) { W.nums.push({ x: W.px, y: W.py, v: 'صدّ', col: '#9fd8b0', t: 1.2, big: false }); }
             else {
-              RUN.crates = Math.max(0, RUN.crates - 1);
-              W.nums.push({ x: W.px, y: W.py, v: '−١', col: '#e2705a', t: 1.3, big: true });
-              toast('ضربة! ضاع صندوق — فاضل ' + RUN.crates);
-              if (RUN.crates <= 0) { W.foe = null; RUN.paused = true; go('sell'); return; }
+              const dmg = Math.max(3, f.dmg - Math.floor((S.lv - 1) * 0.8));
+              W.hp = Math.max(0, W.hp - dmg);
+              W.shake = Math.min(7, (W.shake || 0) + 3);
+              sfx('hurt'); spawnParts(W.px, W.py, 5, '#c96a4a');
+              W.nums.push({ x: W.px, y: W.py, v: '−' + dmg, col: '#e2705a', t: 1.3, big: true });
+              if (W.hp <= 0) {
+                RUN.crates = Math.max(0, RUN.crates - 1);
+                W.hp = Math.max(12, Math.round(playerMaxHp() / 2));
+                toast('اتكسّرت! ضاع صندوق — فاضل ' + RUN.crates);
+                if (RUN.crates <= 0) { W.foe = null; RUN.paused = true; go('sell'); return; }
+              }
             }
           }
         }
       }
       if (window.__stopY && W.py <= window.__stopY) { RUN.paused = true; }
       if (W.py <= END_Y + 0.4 && !W.arrived) {
-        W.arrived = true; RUN.paused = true;
-        if (RUN.role === 'trader') go('sell'); else finishHunter();
+        W.arrived = true;
+        if (RUN.role === 'trader') { sfx('city'); toast('وصلت المدينة — دوّر على السوق'); enterCity(); } else { RUN.paused = true; finishHunter(); }
         return;
       }
     }
@@ -1182,15 +1425,25 @@ AFTER.world = function () {
           if (t2 && !t2.dead) {
             const dmg = Math.round(W.strike.dmg * (W.strike.crit ? 1.85 : 1));
             t2.hp -= dmg; t2.hitT = 0.24;
+            W.shake = Math.min(6, (W.shake || 0) + (W.strike.crit ? 5 : 2.4));
+            if (W.strike.crit) W.hitStop = 0.05;
+            sfx(W.strike.crit ? 'crit' : 'hit');
+            spawnParts(t2.x, t2.y, W.strike.crit ? 10 : 6, '#e8c07a');
             W.slash = { x: t2.x, y: t2.y, t: 0.34, crit: W.strike.crit };
             W.nums.push({ x: t2.x, y: t2.y, v: '−' + dmg, col: W.strike.crit ? '#ffd479' : '#f8ecd8', t: 1.35, big: W.strike.crit });
             if (t2.hp <= 0) {
-              t2.hp = 0; t2.dead = true; t2.deadT = 2.0;
+              t2.hp = 0; t2.dead = true; t2.deadT = 2.0; t2.respawnAt = W.t + 45;
+              sfx('die'); spawnParts(t2.x, t2.y, 14, '#b9a184');
               S.rep += 1;
               const drop = rollDrop();
               S.bag.push(drop);
+              const gain = t2.xp || 15;
+              S.xp += gain;
+              let ups = 0;
+              while (S.xp >= needXp(S.lv)) { S.xp -= needXp(S.lv); S.lv++; ups++; }
+              if (ups) { W.maxhp = playerMaxHp(); W.hp = W.maxhp; sfx('level'); W.shake = 5; }
               persist();
-              toast('العدو وقع — لقيت ' + drop.name + ' (' + drop.rarityLabel + ')');
+              toast('وقع! +' + gain + ' خبرة' + (ups ? ' · مستوى ' + S.lv + ' جديد' : '') + ' · ' + drop.name);
             }
           }
         }
@@ -1239,35 +1492,89 @@ AFTER.world = function () {
       const fr = W.moving ? (Math.floor(W.walk) % 6) : 0;
       sprite(ART['hero-' + fr], W.px + 1.9, W.py + 0.5, 56, 13);
     } });
-    if (W.foe) {
-      const f0 = W.foe;
-      list.push({ k: f0.x + f0.y, f: function () {
+    if (W.mode === 'city' && W.npcs) {
+      for (let i = 0; i < W.npcs.length; i++) {
+        const n = W.npcs[i];
+        list.push({ k: n.x + n.y, f: function () {
+          const im = tinted(n.k, 'rgba(52,74,110,.42)') || ART[n.k];
+          if (im) sprite(im, n.x, n.y, 44, 11);
+        } });
+      }
+    }
+    for (let i = 0; i < W.mobs.length; i++) {
+      const mb = W.mobs[i];
+      if (Math.abs(mb.x - W.camx) > 18 || Math.abs(mb.y - W.camy) > 20) continue;
+      list.push({ k: mb.x + mb.y, f: function () {
         const fs0 = foeSprite();
         if (!fs0) return;
-        if (f0.dead) {
-          ctx.save(); ctx.globalAlpha = Math.min(1, Math.max(0, f0.deadT / 2));
-          sprite(fs0, f0.x, f0.y, 24, 17); ctx.restore();
+        if (mb.dead) {
+          if (mb.deadT > 0) {
+            ctx.save(); ctx.globalAlpha = Math.min(1, Math.max(0, mb.deadT / 2));
+            sprite(fs0, mb.x, mb.y, 24, 17); ctx.restore();
+          }
         } else {
-          sprite(fs0, f0.x, f0.y, 58 + (f0.hitT > 0 ? 5 : 0), 12);
+          sprite(fs0, mb.x, mb.y, 50 + mb.lv * 2 + (mb.hitT > 0 ? 5 : 0), 12);
         }
       } });
     }
     list.sort(function (a, b) { return a.k - b.k; });
     for (let i = 0; i < list.length; i++) list[i].f();
 
+    if (W.parts && W.parts.length) {
+      for (let i = 0; i < W.parts.length; i++) {
+        const pt = W.parts[i];
+        const sp2 = toScreen(pt.x, pt.y);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.t / pt.life) * 0.85;
+        ctx.fillStyle = pt.col;
+        ctx.beginPath(); ctx.arc(sp2[0], sp2[1] - 8, 2.2, 0, 7); ctx.fill();
+        ctx.restore();
+      }
+    }
+    if (W.mode === 'city' && W.shop) {
+      const mark = function (o, col, label) {
+        const sp = toScreen(o.x, o.y);
+        const bob = Math.sin(W.t * 2.4) * 3;
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(sp[0], sp[1] - 74 + bob);
+        ctx.lineTo(sp[0] + 7, sp[1] - 66 + bob);
+        ctx.lineTo(sp[0], sp[1] - 58 + bob);
+        ctx.lineTo(sp[0] - 7, sp[1] - 66 + bob);
+        ctx.closePath(); ctx.fill();
+        ctx.font = '800 10px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,.55)';
+        ctx.fillText(label, sp[0] + 1, sp[1] - 45 + bob + 1);
+        ctx.fillStyle = '#f7e6c4';
+        ctx.fillText(label, sp[0], sp[1] - 45 + bob);
+        ctx.restore();
+      };
+      mark(W.shop, '#e8b45a', 'السوق');
+      mark(W.gate, '#7fd39b', 'البوابة');
+    }
     if (!gradVig) {
       gradVig = ctx.createRadialGradient(VW * 0.5, VH * 0.5, Math.min(VW, VH) * 0.35, VW * 0.5, VH * 0.5, Math.max(VW, VH) * 0.8);
       gradVig.addColorStop(0, 'rgba(0,0,0,0)'); gradVig.addColorStop(1, 'rgba(18,12,8,.42)');
     }
     ctx.fillStyle = gradVig; ctx.fillRect(0, 0, VW, VH);
 
-    if (W.foe) {
-      const f = W.foe;
-      const fs = foeSprite();
-      if (!f.dead) {
-        const fsh = 58 + (f.hitT > 0 ? 5 : 0);
+    {
+      const near = [];
+      for (let i = 0; i < W.mobs.length; i++) {
+        const mb = W.mobs[i];
+        if (mb.dead) continue;
+        const d = Math.hypot(mb.x - W.px, mb.y - W.py);
+        if (d < 11) near.push({ m: mb, d: d });
+      }
+      near.sort(function (a, b) { return a.d - b.d; });
+      for (let i = 0; i < Math.min(4, near.length); i++) {
+        const f = near[i].m;
+        const fsh = 50 + f.lv * 2 + (f.hitT > 0 ? 5 : 0);
         const sp = toScreen(f.x, f.y);
         sp[0] = Math.min(Math.max(sp[0], 62), VW - 62);
+        sp[1] = Math.max(sp[1], 78);
         // نيم بليت فوق الوحش: الاسم + الليفل + شريط الصحة
         ctx.save();
         ctx.textAlign = 'center';
@@ -1337,12 +1644,17 @@ AFTER.world = function () {
 
     const cr = document.getElementById('wcrates');
     if (cr) cr.textContent = RUN.crates;
+    const lvp = document.getElementById('wlv');
+    if (lvp && lvp.textContent !== String(S.lv)) lvp.textContent = S.lv;
+    const hpp = document.getElementById('whp');
+    if (hpp) hpp.textContent = Math.max(0, Math.round(W.hp));
     // العصا متطابقة مع حالة الإدخال — مفيش عصا بتفضل مرسومة من غير سبب
     const jy = document.getElementById('wjoy');
     if (jy && !W.joy) jy.style.display = 'none';
   }
 
   function drawMini() {
+    if (W && W.mode === 'city') { drawCityMini(); return; }
     const mw = 44, mh = 108, pad = 7, x0 = 12, y0 = 68;
     ctx.save();
     ctx.fillStyle = 'rgba(20,14,9,.94)';
@@ -1374,6 +1686,25 @@ AFTER.world = function () {
       ctx.beginPath(); ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(W.head) * 9, cy + Math.sin(W.head) * 9); ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  function drawCityMini() {
+    const w = 76, h = 76, pad = 7, x0 = 12, y0 = 68;
+    ctx.save();
+    ctx.fillStyle = 'rgba(20,14,9,.94)';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x0 - pad, y0 - pad, w + pad * 2, h + pad * 2, 12); ctx.fill(); ctx.strokeStyle = 'rgba(226,196,142,.22)'; ctx.lineWidth = 1; ctx.stroke(); }
+    else ctx.fillRect(x0 - pad, y0 - pad, w + pad * 2, h + pad * 2);
+    const tx = function (x) { return x0 + (x / CITY_W) * w; };
+    const ty = function (y) { return y0 + (y / CITY_H) * h; };
+    ctx.strokeStyle = 'rgba(226,196,142,.35)'; ctx.lineWidth = 1.4;
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(tx(3), ty(3), tx(CITY_W - 3) - tx(3), ty(CITY_H - 3) - ty(3), 8); ctx.stroke(); }
+    ctx.fillStyle = '#e8b45a';
+    ctx.beginPath(); ctx.arc(tx(W.shop.x), ty(W.shop.y), 3.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7fd39b';
+    ctx.beginPath(); ctx.arc(tx(W.gate.x), ty(W.gate.y), 3.4, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.beginPath(); ctx.arc(tx(W.px), ty(W.py), 3, 0, 7); ctx.fill();
     ctx.restore();
   }
 
@@ -1866,7 +2197,7 @@ const EXTRA_HANDLERS = {
     render();
   },
   wresume: function () { if (W) W.ev = null; RUN.paused = false; render(); },
-  market: function () { RUN.paused = true; go('market'); },
+  market: function () { sfx('market'); RUN.paused = true; go('market'); },
   mtab: function (d) { S.marketTab = d.t; render(); },
   mclose: function () { if (W) { RUN.paused = false; go('road'); } else go('home'); },
   msell: function (d) {
@@ -1875,7 +2206,7 @@ const EXTRA_HANDLERS = {
     if (!it) return;
     S.gold += it.price;
     S.bag.splice(i, 1);
-    persist(); toast('بعت ' + it.name + ' بـ ' + fmt(it.price));
+    persist(); sfx('coin'); toast('بعت ' + it.name + ' بـ ' + fmt(it.price));
     render();
   },
   mbuy: function (d) {
@@ -1885,7 +2216,7 @@ const EXTRA_HANDLERS = {
     S.gold -= it.buy;
     S.bag.push({ id: it.id + 'b', name: it.name, kind: it.kind, kindLabel: it.kindLabel, rarity: it.rarity, rarityLabel: it.rarityLabel, price: it.price });
     S.stock.splice(i, 1);
-    persist(); toast('اشتريت ' + it.name + ' بـ ' + fmt(it.buy));
+    persist(); sfx('coin'); toast('اشتريت ' + it.name + ' بـ ' + fmt(it.buy));
     render();
   },
   fight: function (d) {
@@ -1897,7 +2228,7 @@ const EXTRA_HANDLERS = {
       if (W.strike) return;
       const bonus = (typeof wAtk === 'function' ? wAtk() : 0) * 2;
       // أنيميشن ٠.٩ ثانية والقافلة بتتسمّر مكانها
-      W.strike = { t: 0.9, fired: false, dmg: 28 + bonus, crit: Math.random() < 0.22 };
+      W.strike = { t: 0.9, fired: false, dmg: playerDmg(), crit: Math.random() < 0.22 };
       W.lock = 0.9;
     } else if (k === 'def') {
       W.guard = 1.8; toast('حماية');
@@ -2087,7 +2418,7 @@ if (location.search.indexOf('selftest') >= 0) {
     say('العصا: ' + (W.joy ? 'شغالة dy=' + W.joy.dy.toFixed(2) : 'مش شغالة') + ' · أحداث العالم ' + W.evs.length + ' أول واحد عند y=' + (W.evs[0] ? W.evs[0].y.toFixed(1) : '—'));
 
     let steps = 0, events = 0, guard = 0, fights = 0;
-    while (guard++ < 80000) {
+    while (guard++ < 25000) {
       if (W && W.foe) {
         fights++;
         const ab = document.querySelector('[data-act="fight"][data-k="atk"]');
@@ -2102,6 +2433,17 @@ if (location.search.indexOf('selftest') >= 0) {
         opts[opts.length - 1].click();
         const rs = document.querySelector('[data-act="wresume"]');
         if (rs) rs.click(); else click('[data-act="resume"]');
+        continue;
+      }
+      if (SCREEN === 'market') { click('[data-act="mclose"]'); continue; }
+      if (W && W.mode === 'city') {
+        const target = (W.shopLock ? W.gate : W.shop);
+        const ux = target.x - W.px, uy = target.y - W.py;
+        const mm = Math.hypot(ux, uy) || 1;
+        let jx = 16 * (ux / mm - uy / mm), jy = 8 * (ux / mm + uy / mm);
+        const jm = Math.hypot(jx, jy) || 1;
+        W.joy = { dx: jx / jm, dy: jy / jm };
+        window.__step(6); steps += 6;
         continue;
       }
       if (SCREEN === 'world' || SCREEN === 'road') { window.__step(6); steps += 6; continue; }
@@ -2221,6 +2563,7 @@ if (location.search.indexOf('selftest') >= 0) {
     return;
   }
   else if (s === 'event') { RUN = { role: 'trader', road: ROADS[2], total: 32, p: 12, crates: 6, spent: 600, lost: 0, log: [], price: 0, charm: true }; RUN.event = ambushEvent(); }
+  else if (s === 'city') { RUN = { role: 'trader', road: ROADS[1], total: 24, p: 24, crates: 4, spent: 500, lost: 0, log: [], price: 0 }; enterCity(); return; }
   else if (s === 'sell') { RUN = { role: 'trader', road: ROADS[1], total: 24, p: 24, crates: 4, spent: 500, lost: 1, log: [], price: 0, hire: true }; }
   else if (s === 'result') { RUN = { role: 'trader', result: { role: 'trader', net: 380, headline: 'ربحت', lines: [['بضاعة اتباعت', '700'], ['تكلفة الرحلة', '500'], ['خسارة في الطريق', '1 صندوق']], note: '' } }; }
   else if (s === 'thiefScout') { RUN = { role: 'thief' }; }
