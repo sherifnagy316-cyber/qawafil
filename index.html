@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#171314">
-<title>قوافل — لعبة طريق الحرير</title>
+<title>طريق برقة — لعبة طريق الحرير</title>
 <style>
 :root{
   --bg1:#171314; --bg2:#2a2220; --card:#241e1f; --card2:#2d2526;
@@ -171,13 +171,49 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .wcard h2{margin:0 0 8px;font-size:20px}
 .whud{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;font-size:13px}
 .whud .pill{padding:5px 10px;font-size:13px;white-space:nowrap}
+.whud .pill.danger{background:rgba(150,30,20,.92);border-color:rgba(240,120,90,.6);color:#ffd9cf}
+
+/* شريط الحالة أعلى شاشة اللعب: صحة على الشمال، حصان تحتها، فضة في النص، إعدادات على اليمين */
+.wbar{position:absolute;top:calc(6px + env(safe-area-inset-top));inset-inline:8px;display:flex;align-items:flex-start;gap:8px;z-index:9;pointer-events:none;transition:opacity .25s,transform .25s}
+.wbar.hide{opacity:0;transform:translateY(-10px)}
+.wbr{pointer-events:auto;display:flex;gap:6px}
+.wbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.hprow{display:flex;align-items:center;gap:6px;width:100%}
+.hpbar{position:relative;flex:1;height:15px;border-radius:8px;background:rgba(20,14,10,.82);border:1px solid rgba(226,196,142,.35);overflow:hidden}
+.hpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8e2b1e,#d9503a 60%,#e88a5a);transition:width .16s}
+.hpnum{font-size:11px;color:#f0dcc0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mtrow{display:flex;align-items:center;gap:6px;width:100%;transition:opacity .2s}
+.mtrow.off{opacity:.62}
+.mtlab{font-size:10.5px;color:#cbb49a;white-space:nowrap}
+.mtbar{flex:1;height:10px;border-radius:5px;background:rgba(20,14,10,.8);border:1px solid rgba(200,180,140,.28);overflow:hidden}
+.mtbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6b4a1e,#c9a24a);transition:width .16s}
+.wbm{display:flex;align-items:center;gap:5px;background:rgba(24,18,14,.88);border:1px solid rgba(226,178,100,.45);border-radius:999px;padding:5px 11px;font-size:15px;font-weight:700;color:#f2d9a8;font-variant-numeric:tabular-nums}
+.wbm .cn{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#f6e3b4,#b98a3c 70%,#7a5620);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.wbm.pulse{animation:pulseA .5s ease}
+.gearb{width:38px;height:38px;border-radius:11px;background:rgba(24,18,14,.88);border:1px solid rgba(226,178,100,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:0}
+.gearb i{display:block;width:16px;height:2px;background:#e9d3a6;border-radius:2px}
+.gearb i:nth-child(2){width:10px}
+.gearb:active{transform:scale(.95)}
+.wzone2{position:absolute;top:calc(60px + env(safe-area-inset-top));inset-inline:0;text-align:center;font-size:12px;color:#e6d3b6;z-index:8;pointer-events:none;text-shadow:0 1px 3px #000;transition:opacity .25s}
+.wzone2.hide{opacity:0}
+.wzone2.danger{color:#ffb3a1}
+@keyframes pulseA{0%{transform:scale(1)}38%{transform:scale(1.15);box-shadow:0 0 0 4px rgba(226,178,100,.26)}100%{transform:scale(1)}}
+.wset{position:absolute;top:calc(50px + env(safe-area-inset-top));inset-inline-start:8px;width:198px;background:#1d1716;border:1px solid #3b3132;border-radius:14px;padding:6px;z-index:12;display:none;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.wset.on{display:block}
+.wset button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:0;color:#f0e2cd;font:inherit;font-size:14px;padding:10px;border-radius:9px}
+.wset button:active{background:rgba(255,255,255,.07)}
+.wset .st{font-size:11.5px;color:#8fd0b0}
+.wset .st.no{color:#c98a7a}
+.wset .sep{height:1px;background:#332b2a;margin:4px 6px}
+.wset button.pulse{animation:pulseA .45s ease}
+.wset button.quit{color:#ffb3a1}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div class="toast"><span id="toastmsg"></span></div>
 <script>
-/* ================= قوافل — لعبة طريق الحرير =================
+/* ================= طريق برقة — لعبة طريق الحرير =================
    ملف واحد: HTML + CSS + JS. من غير أي مكتبات.
    قاعدة المشروع: تقدم اللاعب ما يضيعش أبدًا (شوف SAVE-RULE.md).
    ============================================================ */
@@ -190,7 +226,8 @@ const SAVE_CODE_PREFIX = 'QAWAFIL1:';
 const DEFAULT_SAVE = {
   v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1, lv: 1, xp: 0,
   traderRuns: 0, thiefRuns: 0, hunterRuns: 0, lastRun: null, savedAt: 0, profile: null,
-  bag: [], stock: null
+  bag: [], stock: null,
+  settings: { sfx: 1, music: 1, vib: 1 }
 };
 
 /* ---------- الدروب: نوع وندرة وسعر عشوائي موزون ---------- */
@@ -285,6 +322,7 @@ document.body.appendChild(sheetEl);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const money = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const nowTime = ts => {
   try { return new Date(ts || Date.now()).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
@@ -318,11 +356,23 @@ function migrate(raw) {
   if (out.profile && typeof out.profile === 'object' && out.profile.charId && out.profile.origin) {
     const ok = CHARS.filter(function (c) { return c.id === out.profile.charId; })[0];
     const wk = (WEAPONS[out.profile.origin] || []).filter(function (w) { return w.id === out.profile.weaponId; })[0];
-    if (!ok) out.profile = null;                       // شخصية مش موجودة: منمسحش باقي الحفظ
-    else if (!wk) out.profile.weaponId = WEAPONS[out.profile.origin][0].id;
+    if (!WEAPONS[out.profile.origin]) out.profile.origin = 'eu';
+    if (!ok) {                                         // شخصية مش في القائمة: نسترجعها، ما نمسحش الحفظ
+      const same = CHARS.filter(function (c) { return c.origin === out.profile.origin && c.gender === out.profile.gender; })[0] || CHARS[0];
+      out.profile.charId = same.id;
+      out.profile.gender = same.gender;
+      out.profile.origin = same.origin;
+    }
+    if (!wk) out.profile.weaponId = (WEAPONS[out.profile.origin] || WEAPONS.eu)[0].id;
   } else {
     out.profile = null;
   }
+  const st = (out.settings && typeof out.settings === 'object') ? out.settings : {};
+  out.settings = {
+    sfx: st.sfx === 0 ? 0 : 1,
+    music: st.music === 0 ? 0 : 1,
+    vib: st.vib === 0 ? 0 : 1
+  };
   out.lv = Math.max(1, Math.floor(Number(out.lv) || 1));
   out.xp = Math.max(0, Math.floor(Number(out.xp) || 0));
   if (!Array.isArray(out.bag)) out.bag = [];
@@ -390,6 +440,7 @@ function audioInit() {
     AUD.master = AUD.ctx.createGain(); AUD.master.gain.value = 0.85; AUD.master.connect(AUD.ctx.destination);
     AUD.musicGain = AUD.ctx.createGain(); AUD.musicGain.gain.value = 0.16; AUD.musicGain.connect(AUD.master);
     startMusic();
+    applyAudio();
   } catch (e) { AUD.ctx = null; }
 }
 
@@ -419,8 +470,19 @@ function noise(dur, vol, hp) {
   src.start();
 }
 
+function sset(k) { return (S && S.settings) ? S.settings[k] : 1; }
+function buzz(ms) {
+  if (!sset('vib')) return;
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+}
+function applyAudio() {
+  if (AUD.musicGain) AUD.musicGain.gain.value = sset('music') ? 0.16 : 0;
+  if (AUD.master) AUD.master.gain.value = sset('sfx') ? 0.85 : 0;
+}
+
 function sfx(kind) {
-  if (!AUD.ctx) return;
+  if (!AUD.ctx || !sset('sfx')) return;
+  if (kind === 'hit' || kind === 'crit' || kind === 'hurt' || kind === 'die') buzz(kind === 'die' ? 40 : 16);
   try {
     if (kind === 'hit') { noise(0.10, 0.30, 900); tone(150, 0.12, 'triangle', 0.28, 70); }
     else if (kind === 'crit') { noise(0.14, 0.36, 700); tone(190, 0.16, 'square', 0.22, 60); tone(880, 0.07, 'sine', 0.14); }
@@ -526,12 +588,27 @@ const SCREENS = {};
 const AFTER = {};
 
 
+/* قاعدة الحفظ: لو فيه حفظ، اللاعب لازم يرجع لشخصيته.
+   أي حقل ناقص أو مش موجود في القوائم بيترمّم هنا، وممنوع نرجّع null
+   عشان محدش يترمي على شاشة إنشاء شخصية وهو عنده تقدم محفوظ. */
 function prof() {
   const p = S.profile;
   if (!p) return null;
-  const c = CHARS.filter(function (x) { return x.id === p.charId; })[0];
-  const w = (WEAPONS[p.origin] || []).filter(function (x) { return x.id === p.weaponId; })[0];
-  if (!c || !w) return null;
+  if (!WEAPONS[p.origin]) p.origin = 'eu';
+  let c = CHARS.filter(function (x) { return x.id === p.charId; })[0];
+  if (!c) {
+    c = CHARS.filter(function (x) { return x.origin === p.origin && x.gender === p.gender; })[0] || CHARS[0];
+    p.charId = c.id;
+    p.gender = c.gender;
+    p.origin = c.origin;
+    if (typeof persist === 'function') persist();
+  }
+  let w = (WEAPONS[p.origin] || []).filter(function (x) { return x.id === p.weaponId; })[0];
+  if (!w) {
+    w = (WEAPONS[p.origin] || WEAPONS.eu)[0];
+    p.weaponId = w.id;
+    if (typeof persist === 'function') persist();
+  }
   return { char: c, weapon: w };
 }
 function wAtk() { const p = prof(); return p ? p.weapon.atk : 1; }
@@ -646,7 +723,7 @@ SCREENS.home = function () {
   return '<div class="screen">' +
     topbar() +
     profileStrip() +
-    '<div class="brand"><h1>قوافل</h1>' +
+    '<div class="brand"><h1>طريق برقة</h1>' +
     '<p class="tag">طريق واحد. تلات أدوار. بضاعة ممكن تتسرق.</p></div>' +
     '<div class="stats">' +
       '<span class="pill">رحلات: <b>' + fmt(S.runs) + '</b></span>' +
@@ -909,20 +986,49 @@ function scheduleEvents() {
 const TW = 64, TH = 32;
 const ZOOM = 2.0;
 const MAP_H = 132, MAP_W = 52;
+const BIOMES = [
+  { y0: 516, y1: 420, key: 'ground-sand', name: 'الخان وطريق النخل', lo: 1, hi: 10, light: 'rgba(255,206,140,.05)' },
+  { y0: 420, y1: 320, key: 'g-gravel', name: 'سهل الحصى', lo: 11, hi: 20, light: 'rgba(255,190,120,.05)' },
+  { y0: 320, y1: 210, key: 'g-rocky', name: 'الوادي الصخري', lo: 21, hi: 30, light: 'rgba(176,190,214,.07)' },
+  { y0: 210, y1: 110, key: 'g-grass', name: 'مراعي جافة', lo: 31, hi: 40, light: 'rgba(214,226,150,.07)' },
+  { y0: 110, y1: 16, key: 'g-clay', name: 'سبخة الملح', lo: 41, hi: 50, light: 'rgba(232,238,255,.09)' }
+];
+function zoneLabel(bm) { return bm.lo + '–' + bm.hi; }
+function biomeAt(y) {
+  for (let i = 0; i < BIOMES.length; i++) {
+    if (y <= BIOMES[i].y0 && y >= BIOMES[i].y1) return BIOMES[i];
+  }
+  return y > BIOMES[0].y0 ? BIOMES[0] : BIOMES[BIOMES.length - 1];
+}
+
 const START_Y = 516, END_Y = 16;   // السفر ناحية أعلى الشاشة — الطريق ٥٠٠ وحدة (٥× أطول مع السرعة ٥×)
-const ROAD_HALF = 2.9;
+const ROAD_HALF = 1.3;                  // عرض المسار ~تلت اللي كان
 const SPD_MUL = 5;                    // سرعة القافلة ×٥ بطلب شريف
 const WALK_SPD = 3.4 * SPD_MUL, RUN_SPD = 7.4 * SPD_MUL;   // ١٧ / ٣٧ وحدة/ث — النسبة بينهم ~٢.٢×
 const PX = 128;                 // بكسل النسيج لكل بلاطة
 
-function roadX(y) { return 26 + 2.6 * Math.sin(y * 0.085) + 1.1 * Math.sin(y * 0.021 + 1.3); }
+function roadX(y) { return 26 + 6.2 * Math.sin(y * 0.029) + 2.4 * Math.sin(y * 0.081 + 1.3) + 0.9 * Math.sin(y * 0.19 + 0.4); }
+// حواف المسار متعرجة بالضوضاء بدل ما تبقى خط مستقيم
+function edgeN(y, sd) {
+  return 0.36 * Math.sin(y * 2.3 + sd * 3.1) + 0.21 * Math.sin(y * 5.7 + sd * 1.7) + 0.11 * Math.sin(y * 11.3 + sd * 0.6);
+}
+const WALL_GAP = 8;                    // المنطقة بتتسد لما تكون أعلى منك بـ٨ مستويات
+function roadLimitY(lv) {
+  for (let i = 0; i < BIOMES.length; i++) if (BIOMES[i].lo > lv + WALL_GAP) return BIOMES[i].y0;
+  return END_Y;
+}
 function isoX(x, y) { return (x - y) * (TW / 2); }
 function isoY(x, y) { return (x + y) * (TH / 2); }
 function hash2(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
 
 const ART = {};
 const ART_LIST = ['ground-sand', 'ground-road', 'palm', 'rock', 'ruins', 'tent', 'cart',
-  'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5'];
+  'g-gravel', 'g-rocky', 'g-grass', 'g-clay', 'city-pave', 'city-market',
+  'people-1', 'people-2', 'people-3', 'people-4',
+  'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5',
+  'b-stable', 'b-pharmacy', 'b-trade', 'b-house1', 'b-house2', 'b-house3',
+  'b-stall-red', 'b-stall-blue', 'b-stall-yellow', 'b-well',
+  'p-crates', 'p-jars', 'p-awning', 'p-palm2'];
 let ART_READY = false, ART_LEFT = ART_LIST.length, ART_STARTED = false, ART_WAIT = [];
 
 function loadArt(done) {
@@ -953,10 +1059,16 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && WORLD_CTL) WORLD_CTL.dropInput();
 });
 
-function needXp(lv) { return Math.round(60 * Math.pow(lv, 1.45)); }
+function needXp(lv) { return Math.round(40 * Math.pow(lv, 1.25)); }
 function playerMaxHp() { return 60 + (S.lv - 1) * 16; }
 function playerDmg() { return 28 + (typeof wAtk === 'function' ? wAtk() : 0) * 2 + (S.lv - 1) * 3; }
-function mobName(lv) { return lv <= 2 ? 'لص صغير' : lv <= 4 ? 'قاطع طريق' : lv <= 6 ? 'فارس متمرد' : 'زعيم القبيلة'; }
+function mobName(lv) {
+  if (lv <= 10) return 'لص صغير';
+  if (lv <= 20) return 'قاطع طريق';
+  if (lv <= 30) return 'فارس متمرد';
+  if (lv <= 40) return 'حارس الوادي';
+  return 'زعيم القبيلة';
+}
 function spawnParts(x, y, n, col) {
   if (!W) return;
   if (!W.parts) W.parts = [];
@@ -970,7 +1082,7 @@ function mkMob(x, y, lv) {
   const hp = 45 + lv * 18;
   return {
     x: x, y: y, hx: x, hy: y, lv: lv, hp: hp, maxhp: hp, dmg: 5 + lv * 2,
-    xp: 14 + lv * 10, name: mobName(lv), isMob: true,
+    xp: 12 + lv * 4, name: mobName(lv), isMob: true,
     dead: false, deadT: 0, respawnAt: 0, hitT: 0, cd: 1.2, slow: 0, strikeT: 0
   };
 }
@@ -986,10 +1098,17 @@ function buildWorld() {
     for (let k = 0; k < 6; k++) {
       const x = 4 + hash2(y * 3.1, k * 7.7) * 44;
       const d = Math.abs(x - roadX(y));
-      if (d < ROAD_HALF + 0.5) continue;
+      if (d < ROAD_HALF + 1.1) continue;
       const r = hash2(x, y);
       if (r < 0.30) continue;
-      const type = r > 0.90 ? 'palm' : r > 0.78 ? 'rock' : r > 0.71 ? 'ruins' : r > 0.55 ? 'tent' : null;
+      const bm = biomeAt(y);
+      const bk = bm.key;
+      let type = null;
+      if (bk === 'ground-sand') type = r > 0.90 ? 'palm' : r > 0.78 ? 'rock' : r > 0.71 ? 'ruins' : r > 0.55 ? 'tent' : null;
+      else if (bk === 'g-gravel') type = r > 0.86 ? 'rock' : r > 0.72 ? 'ruins' : r > 0.62 ? 'palm' : null;
+      else if (bk === 'g-rocky') type = r > 0.62 ? 'rock' : r > 0.48 ? 'ruins' : null;
+      else if (bk === 'g-grass') type = r > 0.80 ? 'palm' : r > 0.64 ? 'rock' : null;
+      else type = r > 0.86 ? 'rock' : r > 0.80 ? 'ruins' : null;
       if (!type) continue;
       objs.push({ x: x, y: y, type: type, s: 0.85 + hash2(y, x) * 0.35 });
     }
@@ -1005,9 +1124,13 @@ function buildWorld() {
   // وحوش على الطريق والعراء: ضعيفة عند البداية وأقوى كل ما تتقدم
   const mobs = [];
   for (let my = END_Y + 16; my < START_Y - 12; my += 34) {
-    const prog = (START_Y - my) / (START_Y - END_Y);
-    const lv = Math.min(9, 1 + Math.floor(prog * 8));
+    const bm = biomeAt(my);
+    const prog = (my - bm.y1) / Math.max(1, (bm.y0 - bm.y1));
+    let lv = bm.lo + Math.floor(prog * (bm.hi - bm.lo));
+    if (prog > 0.86) lv = bm.hi;                       // زعيم آخر الشريط
+    lv = Math.max(bm.lo, Math.min(bm.hi, lv));
     const side = (hash2(my, 3) > 0.5 ? 1 : -1) * (1.4 + hash2(my, 7) * 2.4);
+    lv = Math.min(lv, Math.max(bm.lo, S.lv + 3));      // مفيش وحش بيفوقك بكتير على نفس الطريق
     mobs.push(mkMob(roadX(my) + side, my, lv));
   }
   W = {
@@ -1023,7 +1146,7 @@ function buildWorld() {
 }
 
 /* ===== مدينة تتحرك جوّاها ===== */
-const CITY_W = 36, CITY_H = 36;
+const CITY_W = 14, CITY_H = 14;   // مدينة على مقاس الشاشة عشان السور والأبواب يبانوا
 
 function tinted(key, col) {
   const ck = 'tint_' + key + '_' + col;
@@ -1043,30 +1166,33 @@ function tinted(key, col) {
 function buildCity() {
   const cx = CITY_W / 2, cy = CITY_H / 2;
   const objs = [];
-  for (let a = 0; a < 26; a++) {
-    const ang = (a / 26) * Math.PI * 2;
-    const r = 14.5 + (a % 3) * 0.6;
-    objs.push({ x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r, type: 'ruins', s: 1.7 + (a % 2) * 0.3 });
-  }
-  objs.push({ x: cx - 8, y: cy - 2, type: 'tent', s: 1.6 });
-  objs.push({ x: cx - 5.5, y: cy + 4, type: 'tent', s: 1.35 });
-  objs.push({ x: cx + 8, y: cy - 3, type: 'tent', s: 1.5 });
-  objs.push({ x: cx + 6, y: cy + 5, type: 'tent', s: 1.3 });
-  objs.push({ x: cx + 1, y: cy + 8, type: 'tent', s: 1.2 });
-  objs.push({ x: cx - 10, y: cy + 8, type: 'rock', s: 1.3 });
-  objs.push({ x: cx + 11, y: cy + 8, type: 'rock', s: 1.2 });
-  objs.push({ x: cx - 11, y: cy - 8, type: 'palm', s: 1.5 });
-  objs.push({ x: cx + 12, y: cy - 9, type: 'palm', s: 1.4 });
-  objs.push({ x: cx - 2, y: cy - 11, type: 'palm', s: 1.3 });
-  const shop = { x: cx + 0.5, y: cy - 5 };
-  const gate = { x: cx, y: cy + 13.5 };
-  objs.push({ x: shop.x, y: shop.y, type: 'tent', s: 1.9 });
-  objs.push({ x: gate.x - 3.4, y: gate.y, type: 'ruins', s: 1.8 });
-  objs.push({ x: gate.x + 3.4, y: gate.y, type: 'ruins', s: 1.8 });
+  // أربع مباني على الأربع جهات جنب الأبواب — كل باب بيفتح على حاجة
+  objs.push({ x: cx - 2.6, y: cy - 3.4, type: 'b-stall-red', s: 1.0 });
+  objs.push({ x: cx, y: cy - 3.7, type: 'b-stall-blue', s: 1.0 });
+  objs.push({ x: cx + 2.6, y: cy - 3.4, type: 'b-stall-yellow', s: 1.0 });
+  objs.push({ x: cx + 3.6, y: cy + 0.2, type: 'b-stable', s: 1.0 });
+  objs.push({ x: cx - 3.6, y: cy + 0.2, type: 'b-pharmacy', s: 1.0 });
+  objs.push({ x: cx, y: cy + 3.6, type: 'b-trade', s: 1.0 });
+  objs.push({ x: cx - 3.0, y: cy - 1.6, type: 'b-house1', s: 0.95 });
+  objs.push({ x: cx + 3.0, y: cy - 1.7, type: 'b-house2', s: 0.9 });
+  objs.push({ x: cx - 3.1, y: cy + 2.4, type: 'b-house3', s: 0.9 });
+  objs.push({ x: cx + 3.1, y: cy + 2.5, type: 'b-house2', s: 0.85 });
+  objs.push({ x: cx, y: cy, type: 'b-well', s: 1.0 });
+  objs.push({ x: cx - 1.6, y: cy + 0.6, type: 'p-crates', s: 1.0 });
+  objs.push({ x: cx + 1.5, y: cy + 0.7, type: 'p-jars', s: 1.0 });
+  objs.push({ x: cx - 1.5, y: cy - 1.2, type: 'p-awning', s: 1.0 });
+  objs.push({ x: cx + 1.7, y: cy - 1.3, type: 'p-awning', s: 0.9 });
+  objs.push({ x: cx - 2.2, y: cy + 1.6, type: 'p-palm2', s: 0.9 });
+  objs.push({ x: cx + 2.2, y: cy + 1.7, type: 'p-palm2', s: 0.85 });
+  objs.push({ x: cx - 0.9, y: cy + 1.9, type: 'p-jars', s: 0.8 });
+  objs.push({ x: cx + 0.9, y: cy - 0.8, type: 'p-crates', s: 0.85 });
+  const shop = { x: cx, y: cy - 3.2 };
+  const gate = { x: cx, y: cy + 4.2 };
   const npcs = [];
-  for (let i = 0; i < 5; i++) {
-    const ang = (i / 5) * Math.PI * 2 + 0.6;
-    npcs.push({ x: cx + Math.cos(ang) * 6.5, y: cy + Math.sin(ang) * 5.5, k: i % 2 ? 'hero-1' : 'hero-4' });
+  const faces = ['people-1', 'people-2', 'people-3', 'people-4'];
+  const ring = [[-3.4, 1.6], [3.2, 1.2], [-2.2, 4.2], [2.6, 4.0], [0.4, 6.2], [-4.2, -0.6]];
+  for (let i = 0; i < ring.length; i++) {
+    npcs.push({ x: cx + ring[i][0], y: cy + ring[i][1], k: faces[i % 4] });
   }
   return {
     mode: 'city',
@@ -1089,12 +1215,24 @@ function enterCity() {
 SCREENS.world = function () {
   return '<div class="wscreen">' +
     '<canvas id="worldcv"></canvas>' +
-    '<div class="whud">' +
-      '<span class="pill"><b id="wcrates">' + RUN.crates + '</b> صندوق</span>' +
-      '<span class="pill teal">' + RUN.road.name + '</span>' +
-      '<span class="pill"><b id="wlv">' + S.lv + '</b> مستوى · <b id="whp">' + playerMaxHp() + '</b> صحة</span>' +
+    '<div class="wbar" id="wbar">' +
+      '<div class="wbr"><button class="gearb" data-act="wsettings" aria-label="الإعدادات"><i></i><i></i><i></i></button></div>' +
+      '<div class="wbm" id="wgoldbox"><span class="cn"></span><b id="wgold">' + money(S.gold) + '</b></div>' +
+      '<div class="wbl">' +
+        '<div class="hprow"><span class="hpnum" id="whpnum">' + Math.max(0, Math.round(W ? W.hp : playerMaxHp())) + '/' + playerMaxHp() + '</span><div class="hpbar"><i id="whpfill" style="width:' + (W ? Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) : 100) + '%"></i></div></div>' +
+        '<div class="mtrow off" id="wmtrow"><span class="mtlab" id="wmtlab">مفيش حصان</span><div class="mtbar"><i id="wmtfill"></i></div></div>' +
+      '</div>' +
     '</div>' +
-    '<button class="wexit" data-act="exitworld">خروج</button>' +
+    '<div class="wzone2" id="wzone2">' + (W && W.mode === 'city' ? 'المدينة' : (biomeAt(W ? W.py : START_Y).name + ' · ' + zoneLabel(biomeAt(W ? W.py : START_Y)))) + '</div>' +
+    '<div class="wset" id="wset">' +
+      '<button data-act="wset" data-k="sfx">صوت المؤثرات <span class="st" id="stsfx">شغال</span></button>' +
+      '<button data-act="wset" data-k="music">الموسيقى <span class="st" id="stmusic">شغالة</span></button>' +
+      '<button data-act="wset" data-k="vib">الاهتزاز <span class="st" id="stvib">شغال</span></button>' +
+      '<div class="sep"></div>' +
+      '<button data-act="wsave">احفظ دلوقتي <span class="st" id="stsave">' + (SAVE_OK ? 'متحفظ' : 'مش متحفظ') + '</span></button>' +
+      '<div class="sep"></div>' +
+      '<button class="quit" data-act="exitworld">اطلع من الطريق</button>' +
+    '</div>' +
     '<button class="wshop" id="wshop" data-act="market" style="display:none">السوق</button>' +
     '<div class="whint" id="whint">اسحب في أي حتة عشان القافلة تمشي</div>' +
     '<div class="wjoy" id="wjoy"><i></i></div>' +
@@ -1128,6 +1266,7 @@ AFTER.world = function () {
   const GEN = (WORLD_GEN = WORLD_GEN + 1);
   const ctx = cv.getContext('2d');
   let vw = 0, vh = 0, VW = 0, VH = 0, dpr = 1, patS = null, patR = null, gradSun = null, gradVig = null;
+  const PATS = {};
 
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1218,6 +1357,16 @@ AFTER.world = function () {
   }
 
   function propSize(type, s) {
+    if (type === 'b-stable') return [55 * s, 17 * s];
+    if (type === 'b-trade') return [54 * s, 17 * s];
+    if (type === 'b-pharmacy') return [38 * s, 12 * s];
+    if (type === 'b-house1' || type === 'b-house2' || type === 'b-house3') return [35 * s, 11 * s];
+    if (type === 'b-stall-red' || type === 'b-stall-blue' || type === 'b-stall-yellow') return [30 * s, 9 * s];
+    if (type === 'b-well') return [18 * s, 6 * s];
+    if (type === 'p-crates') return [22 * s, 7 * s];
+    if (type === 'p-jars') return [18 * s, 6 * s];
+    if (type === 'p-awning') return [30 * s, 9 * s];
+    if (type === 'p-palm2') return [58 * s, 18 * s];
     if (type === 'palm') return [86 * s, 26 * s];
     if (type === 'rock') return [26 * s, 14 * s];
     if (type === 'ruins') return [64 * s, 26 * s];
@@ -1239,25 +1388,90 @@ AFTER.world = function () {
     ctx.transform(a, b, -a, b, e, f);
     const u0 = (W.camx - 42) * PX, u1 = (W.camx + 42) * PX;
     const v0 = (W.camy - 42) * PX, v1 = (W.camy + 42) * PX;
-    ctx.fillStyle = patS;
-    ctx.fillRect(u0, v0, u1 - u0, v1 - v0);
+    if (!PATS.ground_sand) {
+      const keys = ['ground-sand', 'ground-road', 'g-gravel', 'g-rocky', 'g-grass', 'g-clay', 'city-pave', 'city-market'];
+      keys.forEach(function (k) {
+        if (!ART[k]) return;
+        const pt = ctx.createPattern(ART[k], 'repeat');
+        const m = new DOMMatrix([1.55, 0, 0, 1.55, 0, 0]);
+        if (pt.setTransform) pt.setTransform(m);
+        PATS[k.replace('-', '_')] = pt;
+      });
+    }
+    if (W.mode === 'city') {
+      // المدينة: بلاط حجري أصغر عشان ما يبانش رقعة شطرنج
+      if (PATS.city_pave && PATS.city_pave.setTransform) {
+        PATS.city_pave.setTransform(new DOMMatrix([0.78, 0, 0, 0.78, 0, 0]));
+      }
+      if (PATS.city_market && PATS.city_market.setTransform) {
+        PATS.city_market.setTransform(new DOMMatrix([0.62, 0, 0, 0.62, 0, 0]));
+      }
+      ctx.fillStyle = PATS.city_pave || patS;
+      ctx.fillRect(u0, v0, u1 - u0, v1 - v0);
+      if (PATS.city_market && W.shop) {
+        const sy0 = (W.shop.y - 7) * PX, sy1 = (W.shop.y + 7) * PX;
+        const sx0 = (W.shop.x - 8) * PX, sx1 = (W.shop.x + 8) * PX;
+        ctx.fillStyle = PATS.city_market;
+        ctx.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+      }
+    } else {
+      // بره المدينة: كل منطقة بأرضيتها ولونها
+      for (let i = 0; i < BIOMES.length; i++) {
+        const bm = BIOMES[i];
+        const by0 = Math.max(v0, bm.y1 * PX), by1 = Math.min(v1, bm.y0 * PX);
+        if (by1 <= by0) continue;
+        const pk = bm.key.replace('-', '_');
+        ctx.fillStyle = PATS[pk] || patS;
+        ctx.fillRect(u0, by0, u1 - u0, by1 - by0);
+      }
+    }
 
     // الطريق: مقاطع منفصلة (مفيش تقاطع مع نفسه)
     const yA = W.camy - 42, yB = W.camy + 42, STEP = 0.5;
-    function band(half) {
-      for (let y = yA; y < yB; y += STEP) {
-        const x1 = roadX(y), x2 = roadX(y + STEP);
+    // المسار: شريط ضيق بحواف متعرجة، غامق على الحواف وفاتح في النص
+    function band(half, jit, style) {
+      const S2 = 0.22;
+      ctx.fillStyle = style;
+      for (let y = yA; y < yB; y += S2) {
+        const x1 = roadX(y), x2 = roadX(y + S2);
+        const l1 = x1 - half + (jit ? edgeN(y, 1) * jit : 0);
+        const r1 = x1 + half + (jit ? edgeN(y, 2) * jit : 0);
+        const l2 = x2 - half + (jit ? edgeN(y + S2, 1) * jit : 0);
+        const r2 = x2 + half + (jit ? edgeN(y + S2, 2) * jit : 0);
         ctx.beginPath();
-        ctx.moveTo((x1 - half) * PX, y * PX);
-        ctx.lineTo((x1 + half) * PX, y * PX);
-        ctx.lineTo((x2 + half) * PX, (y + STEP) * PX);
-        ctx.lineTo((x2 - half) * PX, (y + STEP) * PX);
+        ctx.moveTo(l1 * PX, y * PX);
+        ctx.lineTo(r1 * PX, y * PX);
+        ctx.lineTo(r2 * PX, (y + S2) * PX);
+        ctx.lineTo(l2 * PX, (y + S2) * PX);
         ctx.closePath();
-        ctx.fillStyle = patR;
         ctx.fill();
       }
     }
-    band(ROAD_HALF + 0.25);
+    if (W.mode !== 'city') {
+      band(ROAD_HALF + 0.22, 0.5, 'rgba(74,50,28,.34)');    // حافة ترابية غامقة مأكولة
+      band(ROAD_HALF, 0.42, patR);                          // جسم المسار
+      band(ROAD_HALF * 0.45, 0.3, 'rgba(232,214,178,.15)'); // أثر العجل فاتح في النص
+      // بقع تراب متفرقة على الجانبين
+      for (let py = Math.floor(yA / 5) * 5; py < yB; py += 5) {
+        for (let k = 0; k < 3; k++) {
+          const h1 = hash2(py * 0.7, k * 3.3), h2 = hash2(k * 5.1, py * 1.9);
+          if (h2 < 0.35) continue;
+          const sd = h1 > 0.5 ? 1 : -1;
+          const dx = roadX(py) + sd * (ROAD_HALF + 0.35 + h2 * 2.6);
+          const r = (0.22 + h2 * 0.5) * PX;
+          ctx.fillStyle = 'rgba(96,68,40,' + (0.10 + h1 * 0.12).toFixed(3) + ')';
+          ctx.beginPath(); ctx.ellipse(dx * PX, (py + h1 * 4) * PX, r, r * 0.62, 0, 0, 6.3); ctx.fill();
+        }
+      }
+      for (let my = Math.floor(yA / 60) * 60; my < yB; my += 60) {
+        if (my < END_Y + 6) continue;
+        const mx = roadX(my);
+        ctx.fillStyle = 'rgba(46,32,18,.45)';
+        ctx.fillRect((mx - 0.55) * PX, my * PX, 1.1 * PX, 0.28 * PX);
+        ctx.fillStyle = 'rgba(236,222,190,.42)';
+        ctx.fillRect((mx - 0.55) * PX, (my - 0.2) * PX, 1.1 * PX, 0.13 * PX);
+      }
+    }
     ctx.restore();
 
     // ضوء الشمس من الشمال الغربي + تعتيم الأطراف
@@ -1268,6 +1482,13 @@ AFTER.world = function () {
       gradSun.addColorStop(1, 'rgba(24,16,10,.34)');
     }
     ctx.fillStyle = gradSun; ctx.fillRect(0, 0, VW, VH);
+    if (W.mode === 'city') {
+      ctx.fillStyle = 'rgba(255,168,92,.10)';
+      ctx.fillRect(0, 0, VW, VH);
+    } else {
+      const bm = biomeAt(W.camy);
+      if (bm && bm.light) { ctx.fillStyle = bm.light; ctx.fillRect(0, 0, VW, VH); }
+    }
   }
 
   function update(dt) {
@@ -1323,12 +1544,41 @@ AFTER.world = function () {
           W.spd = Math.max(0, W.spd - dt * 70);
         } else W.spd = 0;
       }
+      if (W.mode !== 'city') {
+        const zb = biomeAt(W.py);
+        // حاجز فعلي: المنطقة اللي أعلى منك بكتير مسدودة، مش تحذير بس
+        const limY = roadLimitY(S.lv);
+        if (W.py < limY + 0.6) {
+          W.py = limY + 0.6;                           // حدود كل المناطق، مش أول منطقة بس
+          W.spd = 0;
+          W.blockT = (W.blockT || 0) + dt;
+          if (W.blockT > 1.1) {
+            W.blockT = 0;
+            const nz = BIOMES.filter(function (b) { return b.lo > S.lv + WALL_GAP; })[0] || zb;
+            toast('الطريق مسدود — محتاج مستوى ' + (nz.lo - WALL_GAP) + ' تدخل ' + nz.name);
+            sfx('hurt');
+          }
+          W.warnT = 2.4;
+        }
+        if (zb !== W.zone) {
+          W.zone = zb;
+          if (zb.lo > S.lv + WALL_GAP) {
+            toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + zb.lo + '–' + zb.hi + ' ومستواك ' + S.lv);
+            W.warnT = 2.4;
+            sfx('hurt');
+          } else if (zb.lo <= S.lv) {
+            toast('دخلت ' + zb.name + ' · وحوش ' + zb.lo + '–' + zb.hi);
+          }
+        }
+        if (W.warnT > 0) W.warnT -= dt;
+      }
       if (W.mode === 'city') {
         W.px = clamp(W.px, 4, CITY_W - 4);
         W.py = clamp(W.py, 4, CITY_H - 4);
         const dShop = Math.hypot(W.px - W.shop.x, W.py - W.shop.y);
         if (dShop > 4.6) W.shopLock = 0;
-        if (dShop < 2.6 && !W.shopLock) { W.shopLock = 1; sfx('market'); RUN.paused = true; go('market'); return; }
+        // السوق ما يفتحش لوحده — بيتفتح بس لما اللاعب يقصده
+        if (dShop < 2.6 && !W.shopLock) { W.shopLock = 1; toast('السوق قريب — دوس على «السوق»'); }
         const dGate = Math.hypot(W.px - W.gate.x, W.py - W.gate.y);
         if (dGate < 2.3) {
           RUN.paused = true;
@@ -1348,7 +1598,8 @@ AFTER.world = function () {
         if (e.y >= yLo && e.y <= yHi && Math.abs(W.px - e.x) < 7) {
           e.done = true;
           if (e.type === 'ambush' && !W.foe) {
-            const mb = mkMob(roadX(W.py - 4.2), W.py - 4.2, Math.max(2, S.lv + 1));
+            const zb = biomeAt(W.py);
+            const mb = mkMob(roadX(W.py - 4.2), W.py - 4.2, Math.max(zb.lo, Math.min(zb.hi, S.lv + 1)));
             W.mobs.push(mb);
             W.foe = mb; mb.cd = 1.5;
             toast('كمين! ' + mb.name + ' ليفل ' + mb.lv + ' جاي ناحية القافلة');
@@ -1363,6 +1614,19 @@ AFTER.world = function () {
         const m = W.mobs[i];
         if (m.dead && !m.deadT && W.t >= m.respawnAt) {
           m.dead = false; m.hp = m.maxhp; m.x = m.hx; m.y = m.hy; m.cd = 1.2; m.hitT = 0; m.slow = 0;
+        }
+      }
+      // الوحوش بتحس بالقافلة من بعيد وبتيجي عليها — من غير كده الطريق بيبقى ماشي لوحده
+      for (let i = 0; i < W.mobs.length; i++) {
+        const m = W.mobs[i];
+        if (m.dead) continue;
+        const ax = W.px - m.x, ay = W.py - m.y, ad = Math.hypot(ax, ay);
+        if (ad < 13 && ad > 2.0) {
+          const sp = (3.0 + m.lv * 0.14) * dt;
+          m.x += (ax / ad) * sp; m.y += (ay / ad) * sp;
+        } else if (ad > 15) {
+          const bx = m.hx - m.x, by = m.hy - m.y, bd2 = Math.hypot(bx, by);
+          if (bd2 > 0.6) { const sp = 2.2 * dt; m.x += (bx / bd2) * sp; m.y += (by / bd2) * sp; }
         }
       }
       if (!W.foe) {
@@ -1451,8 +1715,13 @@ AFTER.world = function () {
       }
       for (let i = W.nums.length - 1; i >= 0; i--) { W.nums[i].t -= dt; if (W.nums[i].t <= 0) W.nums.splice(i, 1); }
       if (W.slash) { W.slash.t -= dt; if (W.slash.t <= 0) W.slash = null; }
-    // لحاق فوري بدون تأخير ولا تنعيم — زي سيلكرود
-    W.camx = W.px; W.camy = W.py;
+    // لحاق فوري بدون تأخير ولا تنعيم — زي سيلكرود، بس الكاميرا محبوسة جوه حدود العالم
+    if (W.mode === 'city') {
+      W.camx = W.px; W.camy = W.py;      // شكل المدينة متجمّد: الكاميرا بتتبع زي ما هي
+    } else {
+      W.camx = clamp(W.px, 8, MAP_W - 8);   // على الطريق: الكاميرا مش بتطلع بره الخريطة
+      W.camy = clamp(W.py, END_Y + 6, START_Y - 6);
+    }
   }
 
   function draw() {
@@ -1465,7 +1734,10 @@ AFTER.world = function () {
     for (let i = 0; i < W.objs.length; i++) {
       const o = W.objs[i];
       if (Math.abs(o.x - W.camx) > 20 || Math.abs(o.y - W.camy) > 22) continue;
-      list.push({ k: o.x + o.y, f: function () { const sz = propSize(o.type, o.s); sprite(ART[o.type], o.x, o.y, sz[0], sz[1]); } });
+      list.push({ k: o.x + o.y, f: function () {
+        const sz = propSize(o.type, o.s);
+        sprite(ART[o.type], o.x, o.y, sz[0], sz[1]);
+      } });
     }
     for (let i = 0; i < W.evs.length; i++) {
       const e = W.evs[i];
@@ -1496,8 +1768,8 @@ AFTER.world = function () {
       for (let i = 0; i < W.npcs.length; i++) {
         const n = W.npcs[i];
         list.push({ k: n.x + n.y, f: function () {
-          const im = tinted(n.k, 'rgba(52,74,110,.42)') || ART[n.k];
-          if (im) sprite(im, n.x, n.y, 44, 11);
+          const im = ART[n.k];
+          if (im) sprite(im, n.x, n.y, 46, 12);
         } });
       }
     }
@@ -1531,9 +1803,17 @@ AFTER.world = function () {
         ctx.restore();
       }
     }
+    if (W.warnT > 0 && W.mode !== 'city') {
+      const a = Math.min(0.34, W.warnT * 0.16);
+      const wg = ctx.createRadialGradient(VW * 0.5, VH * 0.5, Math.min(VW, VH) * 0.22, VW * 0.5, VH * 0.5, Math.max(VW, VH) * 0.62);
+      wg.addColorStop(0, 'rgba(150,20,10,0)');
+      wg.addColorStop(1, 'rgba(150,20,10,' + a.toFixed(3) + ')');
+      ctx.fillStyle = wg; ctx.fillRect(0, 0, VW, VH);
+    }
     if (W.mode === 'city' && W.shop) {
       const mark = function (o, col, label) {
-        const sp = toScreen(o.x, o.y);
+        const sp0 = toScreen(o.x, o.y);
+        const sp = [Math.min(Math.max(sp0[0], 34), VW - 34), Math.min(Math.max(sp0[1] - 45, 26), VH - 40) + 45];
         const bob = Math.sin(W.t * 2.4) * 3;
         ctx.save();
         ctx.fillStyle = col;
@@ -1574,7 +1854,7 @@ AFTER.world = function () {
         const fsh = 50 + f.lv * 2 + (f.hitT > 0 ? 5 : 0);
         const sp = toScreen(f.x, f.y);
         sp[0] = Math.min(Math.max(sp[0], 62), VW - 62);
-        sp[1] = Math.max(sp[1], 78);
+        sp[1] = Math.min(Math.max(sp[1], 78), VH - 46);
         // نيم بليت فوق الوحش: الاسم + الليفل + شريط الصحة
         ctx.save();
         ctx.textAlign = 'center';
@@ -1622,6 +1902,7 @@ AFTER.world = function () {
       ctx.fillText(n.v, s3[0], s3[1] - 36 - up);
       ctx.restore();
     }
+    if (W && W.mode === 'city') drawCityFrame();
     drawMini();
 
     const sh = document.getElementById('wshop');
@@ -1642,20 +1923,286 @@ AFTER.world = function () {
       }
     }
 
-    const cr = document.getElementById('wcrates');
-    if (cr) cr.textContent = RUN.crates;
-    const lvp = document.getElementById('wlv');
-    if (lvp && lvp.textContent !== String(S.lv)) lvp.textContent = S.lv;
-    const hpp = document.getElementById('whp');
-    if (hpp) hpp.textContent = Math.max(0, Math.round(W.hp));
+    const bar = document.getElementById('wbar');
+    if (bar) {
+      const hide = !!W.ev;
+      if (bar.classList.contains('hide') !== hide) bar.classList.toggle('hide', hide);
+      const z2 = document.getElementById('wzone2');
+      if (z2 && z2.classList.contains('hide') !== hide) z2.classList.toggle('hide', hide);
+      const hpf = document.getElementById('whpfill');
+      if (hpf) hpf.style.width = Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) + '%';
+      const hpn = document.getElementById('whpnum');
+      if (hpn) { const t = Math.max(0, Math.round(W.hp)) + '/' + W.maxhp; if (hpn.textContent !== t) hpn.textContent = t; }
+      const mt = document.getElementById('wmtrow'), mtf = document.getElementById('wmtfill'), mtl = document.getElementById('wmtlab');
+      const mount = RUN && RUN.mount;
+      if (mt && mtf) {
+        if (mt.classList.contains('off') === !!mount) mt.classList.toggle('off', !mount);
+        mtf.style.width = mount ? Math.max(0, Math.min(100, (mount.hp / mount.maxhp) * 100)) + '%' : '0%';
+        if (mtl) { const lt = mount ? mount.name : 'مفيش حصان'; if (mtl.textContent !== lt) mtl.textContent = lt; }
+      }
+      const gb = document.getElementById('wgold'), box = document.getElementById('wgoldbox');
+      if (gb && gb.textContent !== money(S.gold)) {
+        gb.textContent = money(S.gold);
+        if (box) { box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); }
+      }
+    }
+    const z = document.getElementById('wzone2');
+    if (z) {
+      const zb2 = W.mode === 'city' ? null : biomeAt(W.py);
+      const danger = !!(zb2 && zb2.lo > S.lv + 2);
+      if (z.classList.contains('danger') !== danger) z.classList.toggle('danger', danger);
+      const txt = (W.mode === 'city' ? 'المدينة' : (biomeAt(W.py).name + ' · ' + zoneLabel(biomeAt(W.py)))) +
+                  ' · مستوى ' + S.lv + ' · ' + RUN.crates + ' صندوق';
+      if (z.textContent !== txt) z.textContent = txt;
+    }
     // العصا متطابقة مع حالة الإدخال — مفيش عصا بتفضل مرسومة من غير سبب
     const jy = document.getElementById('wjoy');
     if (jy && !W.joy) jy.style.display = 'none';
   }
 
+
+  /* سور المدينة — طبقة خلفية: بيرسم على حواف المدينة قبل أي حاجة تانية،
+     فمستحيل يغطي القافلة. الأبواب فتحات في نفس الخط، مش مباني. */
+
+  /* سور المدينة كخلفية على كادر الشاشة: شريط حجري فوق وشريط تحت،
+     بيتحركوا شوية مع الكاميرا، وفيهم فتحة بوابة في النص. */
+
+  function drawBuilding(bx, by, wUnits, hPx, label, tint, big) {
+    const base = toScreen(bx, by);
+    const w = wUnits * PX;
+    const H = hPx;
+    const x0 = base[0] - w / 2, y0 = base[1];
+    const stone = PATS.city_pave || PATS.city_market;
+    const gsh = ctx.createRadialGradient(base[0], y0, 6, base[0], y0, w * 0.62);
+    gsh.addColorStop(0, 'rgba(24,14,8,.34)');
+    gsh.addColorStop(1, 'rgba(24,14,8,0)');
+    ctx.fillStyle = gsh;
+    ctx.beginPath(); ctx.ellipse(base[0], y0, w * 0.62, w * 0.24, 0, 0, 7); ctx.fill();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y0 - H, w, H); ctx.clip();
+    if (stone) { ctx.fillStyle = stone; ctx.globalAlpha = 1; } else ctx.fillStyle = '#a08a6c';
+    ctx.fillRect(x0, y0 - H, w, H);
+    ctx.fillStyle = tint || 'rgba(128,96,60,.22)';
+    ctx.fillRect(x0, y0 - H, w, H);
+    ctx.strokeStyle = 'rgba(52,34,20,.30)'; ctx.lineWidth = 1.3;
+    for (let yy = y0 - H + 18; yy < y0; yy += 19) { ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + w, yy); ctx.stroke(); }
+    ctx.restore();
+    const gside = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    gside.addColorStop(0, 'rgba(20,12,6,.30)');
+    gside.addColorStop(0.35, 'rgba(20,12,6,0)');
+    gside.addColorStop(1, 'rgba(20,12,6,.26)');
+    ctx.fillStyle = gside;
+    ctx.fillRect(x0, y0 - H, w, H);
+    ctx.fillStyle = 'rgba(226,206,170,.85)';
+    for (let x = x0 + 4; x < x0 + w - 8; x += 20) ctx.fillRect(x, y0 - H - 9, 12, 10);
+    const dw = Math.max(20, w * (big ? 0.34 : 0.26)), dh = H * (big ? 0.52 : 0.42);
+    ctx.beginPath();
+    ctx.moveTo(base[0] - dw / 2, y0);
+    ctx.lineTo(base[0] - dw / 2, y0 - dh * 0.62);
+    ctx.arc(base[0], y0 - dh * 0.62, dw / 2, Math.PI, 0);
+    ctx.lineTo(base[0] + dw / 2, y0);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(26,17,10,.78)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(232,214,178,.5)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(30,20,12,.55)';
+    if (!big) {
+      ctx.fillRect(x0 + w * 0.16, y0 - H * 0.74, 9, 12);
+      ctx.fillRect(x0 + w * 0.76, y0 - H * 0.74, 9, 12);
+    } else {
+      for (let i = 0; i < 3; i++) ctx.fillRect(x0 + w * (0.22 + i * 0.26), y0 - H * 0.80, 10, 13);
+    }
+    if (label) {
+      ctx.save();
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(label).width + 16;
+      const lx = base[0], ly = y0 - H - 26;
+      ctx.fillStyle = 'rgba(38,26,16,.88)';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(lx - tw / 2, ly - 12, tw, 22, 6); ctx.fill(); }
+      else ctx.fillRect(lx - tw / 2, ly - 12, tw, 22);
+      ctx.strokeStyle = 'rgba(226,196,142,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#f0d9ac';
+      ctx.fillText(label, lx, ly + 4);
+      ctx.restore();
+    }
+  }
+
+  function drawCityFrame() {
+    const stone = PATS.city_pave || PATS.city_market;
+    const H = Math.max(54, VH * 0.115);
+    const par = (W.camx - CITY_W / 2) * 5;
+    const gy = VW * 0.5 + par;                 // نص البوابة
+    const gw = Math.min(26, VW * 0.062);
+
+    function stoneFill(x, y, w, h, alpha) {
+      ctx.save();
+      if (stone) { ctx.fillStyle = stone; ctx.globalAlpha = alpha; }
+      else ctx.fillStyle = '#a08a6c';
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+      // تلوين دافي + مداميك الحجر
+      ctx.fillStyle = 'rgba(122,92,58,.22)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(58,40,24,.34)';
+      ctx.lineWidth = 1.4;
+      for (let yy = y + 20; yy < y + h; yy += 22) {
+        ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+      }
+      for (let yy = y; yy < y + h; yy += 22) {
+        const off = (Math.round((yy - y) / 22) % 2) * 26;
+        for (let xx = x + off; xx < x + w; xx += 52) {
+          ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, Math.min(yy + 22, y + h)); ctx.stroke();
+        }
+      }
+    }
+
+    function merlons(x0, x1, yTop, up) {
+      ctx.fillStyle = 'rgba(232,214,178,.9)';
+      for (let x = x0; x < x1 - 16; x += 34) {
+        if (Math.abs(x + 15 - gy) < gw + 26) continue;
+        const mh = 15;
+        stoneFill(x, up ? yTop - mh : yTop, 20, mh, 0.96);
+      }
+    }
+
+    function tower(tx, baseY, hh, up) {
+      const wb = 34, wt = 26;
+      ctx.beginPath();
+      if (up) {
+        ctx.moveTo(tx - wb / 2, baseY); ctx.lineTo(tx + wb / 2, baseY);
+        ctx.lineTo(tx + wt / 2, baseY - hh); ctx.lineTo(tx - wt / 2, baseY - hh);
+      } else {
+        ctx.moveTo(tx - wb / 2, baseY); ctx.lineTo(tx + wb / 2, baseY);
+        ctx.lineTo(tx + wt / 2, baseY + hh); ctx.lineTo(tx - wt / 2, baseY + hh);
+      }
+      ctx.closePath();
+      ctx.save(); ctx.clip();
+      stoneFill(tx - wb, up ? baseY - hh : baseY, wb * 2, hh, 0.99);
+      ctx.restore();
+      // شرفات البرج
+      const ty = up ? baseY - hh : baseY + hh;
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = 'rgba(236,220,186,.95)';
+        ctx.fillRect(tx + i * 11 - 5, up ? ty - 12 : ty, 10, 12);
+      }
+      // فتحة سهم
+      ctx.fillStyle = 'rgba(30,20,12,.55)';
+      ctx.fillRect(tx - 2.5, up ? baseY - hh * 0.62 : baseY + hh * 0.42, 5, 18);
+    }
+
+    // ===== الشريط العلوي (سور بعيد) =====
+    const topY = 10;
+    const topH = H;
+    stoneFill(-VW * 0.1, topY, VW * 1.2, topH, 0.98);
+    merlons(-VW * 0.1, VW * 1.2, topY, true);
+    // ظل على الأرض تحت السور
+    const gs = ctx.createLinearGradient(0, topY + topH, 0, topY + topH + 26);
+    gs.addColorStop(0, 'rgba(24,14,8,.42)');
+    gs.addColorStop(1, 'rgba(24,14,8,0)');
+    ctx.fillStyle = gs;
+    ctx.fillRect(-VW * 0.1, topY + topH, VW * 1.2, 26);
+    // البوابة: قوس حجري
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(gy - gw, topY + topH);
+    ctx.lineTo(gy - gw, topY + topH * 0.42);
+    ctx.arc(gy, topY + topH * 0.42, gw, Math.PI, 0);
+    ctx.lineTo(gy + gw, topY + topH);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(26,18,11,.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226,206,170,.55)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+    // الطريق الترابي الطالع من البوابة
+    ctx.beginPath();
+    ctx.moveTo(gy - gw * 0.62, topY + topH);
+    ctx.lineTo(gy + gw * 0.62, topY + topH);
+    ctx.lineTo(gy + gw * 0.95, topY + topH + 30);
+    ctx.lineTo(gy - gw * 0.95, topY + topH + 30);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(150,120,82,.55)';
+    ctx.fill();
+    // برجين جنب البوابة
+    tower(gy - gw - 20, topY + topH, H * 0.9, true);
+    tower(gy + gw + 20, topY + topH, H * 0.9, true);
+  }
+
+  function drawCityWall() {
+    const H = 150;                       // ارتفاع السور ≈ ٣ أضعاف الشخصية
+    const A = toScreen(0, 0), B = toScreen(CITY_W, 0);
+    const C2 = toScreen(CITY_W, CITY_H), D = toScreen(0, CITY_H);
+    const pat = PATS.city_pave || PATS.city_market || null;
+    const edges = [
+      { a: A, b: B, dir: 1 },            // شمال
+      { a: B, b: C2, dir: 1 },           // شرق
+      { a: D, b: A, dir: 1 },            // غرب
+      { a: C2, b: D, dir: 1 }            // جنوب
+    ];
+    for (let i = 0; i < edges.length; i++) {
+      const e = edges[i];
+      const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const gateHalf = 34;               // عرض البوابة
+      const segs = [[0, len / 2 - gateHalf], [len / 2 + gateHalf, len]];
+      for (let k = 0; k < segs.length; k++) {
+        const s0 = segs[k][0], s1 = segs[k][1];
+        if (s1 <= s0) continue;
+        const x0 = e.a[0] + ux * s0, y0 = e.a[1] + uy * s0;
+        const x1 = e.a[0] + ux * s1, y1 = e.a[1] + uy * s1;
+        // جسم السور
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        ctx.lineTo(x1, y1 - H); ctx.lineTo(x0, y0 - H); ctx.closePath();
+        ctx.save();
+        if (pat) {
+          ctx.fillStyle = pat;
+          ctx.globalAlpha = 0.95;
+        } else {
+          ctx.fillStyle = '#9b8b74';
+        }
+        ctx.fill();
+        ctx.restore();
+        // ظل داخلي + حافة علوية
+        const g2 = ctx.createLinearGradient(0, y0 - H, 0, y0);
+        g2.addColorStop(0, 'rgba(60,44,28,.34)');
+        g2.addColorStop(0.35, 'rgba(60,44,28,0)');
+        g2.addColorStop(1, 'rgba(30,20,12,.45)');
+        ctx.fillStyle = g2;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        ctx.lineTo(x1, y1 - H); ctx.lineTo(x0, y0 - H); ctx.closePath();
+        ctx.fill();
+        // شرفات
+        const n = Math.max(2, Math.round((s1 - s0) / 26));
+        for (let j = 0; j <= n; j++) {
+          const t = j / n;
+          const cx2 = x0 + (x1 - x0) * t, cy2 = y0 + (y1 - y0) * t;
+          ctx.fillStyle = 'rgba(226,206,170,.55)';
+          ctx.fillRect(cx2 - 4, cy2 - H - 7, 8, 8);
+        }
+        // خط القاعدة
+        ctx.strokeStyle = 'rgba(28,18,10,.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+      // برجين على جنب البوابة
+      const gx = e.a[0] + ux * (len / 2), gy = e.a[1] + uy * (len / 2);
+      for (const side of [-1, 1]) {
+        const tx2 = gx + ux * side * (gateHalf + 8), ty2 = gy + uy * side * (gateHalf + 8);
+        ctx.fillStyle = pat || '#a89madjust';
+        ctx.beginPath();
+        ctx.moveTo(tx2 - 11, ty2); ctx.lineTo(tx2 + 11, ty2);
+        ctx.lineTo(tx2 + 11, ty2 - H - 14); ctx.lineTo(tx2 - 11, ty2 - H - 14); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(40,26,14,.35)';
+        ctx.fillRect(tx2 + 4, ty2 - H - 14, 7, H + 14);
+      }
+    }
+  }
+
   function drawMini() {
     if (W && W.mode === 'city') { drawCityMini(); return; }
-    const mw = 44, mh = 108, pad = 7, x0 = 12, y0 = 68;
+    const mw = 34, mh = 84, pad = 6, x0 = 12, y0 = 64;   // نفس مقاس خريطة المدينة
     ctx.save();
     ctx.fillStyle = 'rgba(20,14,9,.94)';
     if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x0 - pad, y0 - pad, mw + pad * 2, mh + pad * 2, 12); ctx.fill(); ctx.strokeStyle = 'rgba(226,196,142,.22)'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -1666,6 +2213,16 @@ AFTER.world = function () {
     for (let y = END_Y; y <= START_Y; y += 2) {
       const px = tx(roadX(y)), py = ty(y);
       if (y === START_Y) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    // شرايط المناطق بلونها + مستواها
+    for (let i = 0; i < BIOMES.length; i++) {
+      const bm = BIOMES[i];
+      const ya = ty(bm.y1), yb = ty(bm.y0);
+      ctx.fillStyle = bm.key === 'ground-sand' ? 'rgba(196,164,116,.30)'
+        : bm.key === 'g-gravel' ? 'rgba(160,140,110,.30)'
+        : bm.key === 'g-rocky' ? 'rgba(128,124,120,.32)'
+        : bm.key === 'g-grass' ? 'rgba(150,156,96,.30)' : 'rgba(214,210,196,.30)';
+      ctx.fillRect(x0 - 2, Math.min(ya, yb), mw + 4, Math.abs(yb - ya));
     }
     ctx.strokeStyle = 'rgba(226,196,142,.8)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.stroke();
     ctx.fillStyle = '#7fd39b';
@@ -1690,7 +2247,7 @@ AFTER.world = function () {
   }
 
   function drawCityMini() {
-    const w = 76, h = 76, pad = 7, x0 = 12, y0 = 68;
+    const w = 34, h = 84, pad = 6, x0 = 12, y0 = 64;   // نفس مقاس خريطة الطريق
     ctx.save();
     ctx.fillStyle = 'rgba(20,14,9,.94)';
     if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x0 - pad, y0 - pad, w + pad * 2, h + pad * 2, 12); ctx.fill(); ctx.strokeStyle = 'rgba(226,196,142,.22)'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -1705,6 +2262,16 @@ AFTER.world = function () {
     ctx.beginPath(); ctx.arc(tx(W.gate.x), ty(W.gate.y), 3.4, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     ctx.beginPath(); ctx.arc(tx(W.px), ty(W.py), 3, 0, 7); ctx.fill();
+    // مفاتيح صغيرة
+    const ly = y0 + h + pad + 10;
+    ctx.font = '700 8px system-ui,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e8b45a'; ctx.beginPath(); ctx.arc(x0 + 2, ly - 3, 2.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e9dcc4'; ctx.fillText('سوق', x0 + 7, ly);
+    ctx.fillStyle = '#7fd39b'; ctx.beginPath(); ctx.arc(x0 + 34, ly - 3, 2.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e9dcc4'; ctx.fillText('بوابة', x0 + 39, ly);
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x0 + 68, ly - 3, 2.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e9dcc4'; ctx.fillText('أنت', x0 + 73, ly);
     ctx.restore();
   }
 
@@ -2173,8 +2740,9 @@ function finishHunter() {
 /* ================= الأزرار ================= */
 
 const EXTRA_HANDLERS = {
-  home: function () { RUN = null; go('home'); },
-  again: function (d) { RUN = { role: d.role, gold: S.gold }; handle('pickrole', { role: d.role }); },
+  // قفل الرحلة لازم يمسح عالمها كمان، وإلا شاشة البيع بترجع تفتح لوحدها
+  home: function () { RUN = null; W = null; go('home'); },
+  again: function (d) { RUN = { role: d.role, gold: S.gold }; W = null; handle('pickrole', { role: d.role }); },
   qty: function (d) {
     const max = clamp(Math.floor(S.gold / BUY_PRICE), 0, 20);
     if (d.d === 'max') RUN.qty = max;
@@ -2182,13 +2750,47 @@ const EXTRA_HANDLERS = {
     else RUN.qty = clamp((RUN.qty || 0) + Number(d.d), 0, max);
     render();
   },
+  wsettings: function () {
+    const p = document.getElementById('wset');
+    if (!p) return;
+    const on = !p.classList.contains('on');
+    p.classList.toggle('on', on);
+    if (on) sfx('ui');
+    ['sfx', 'music', 'vib'].forEach(function (k) {
+      const el = document.getElementById('st' + k);
+      if (el) { el.textContent = sset(k) ? (k === 'music' ? 'شغالة' : 'شغال') : 'مقفول'; el.classList.toggle('no', !sset(k)); }
+    });
+  },
+  wset: function (d) {
+    const k = d.k;
+    if (!k || !S.settings) return;
+    S.settings[k] = sset(k) ? 0 : 1;
+    persist();
+    applyAudio();
+    const el = document.getElementById('st' + k);
+    if (el) {
+      el.textContent = sset(k) ? (k === 'music' ? 'شغالة' : 'شغال') : 'مقفول';
+      el.classList.toggle('no', !sset(k));
+      const b = el.parentElement;
+      if (b) { b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+    }
+    if (k === 'vib' && sset('vib')) buzz(30);
+    if (k === 'sfx' && sset('sfx')) sfx('ui');
+  },
+  wsave: function () {
+    persist();
+    const el = document.getElementById('stsave');
+    if (el) { el.textContent = SAVE_OK ? 'متحفظ' : 'مش متحفظ'; el.classList.remove('no'); el.classList.toggle('no', !SAVE_OK); }
+    sfx('coin');
+    toast(SAVE_OK ? 'اتحفظ — تقدمك محفوظ' : 'الحفظ مش شغال في المتصفح ده');
+  },
   exitworld: function () {
     RUN.paused = true;
     showSheet('<h2>تسيب الطريق؟</h2><p class="small muted">لو خرجت دلوقتي البضاعة اللي معاك تضيع.</p>' +
       '<button class="btn danger" data-act="exitdo">سيب الطريق</button>' +
       '<button class="btn ghost" data-act="resume">كمّل</button>');
   },
-  exitdo: function () { closeSheet(); RUN = null; go('home'); },
+  exitdo: function () { closeSheet(); RUN = null; W = null; go('home'); },
   wopt: function (d) {
     if (!W || !W.ev) return;
     const o = W.ev.opts[Number(d.i)];
