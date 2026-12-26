@@ -224,7 +224,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.8.1';
+const GAME_VERSION = '2.9';
+const STORE_MAX = 30;          // مخزن البيت
+const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
 const SAVE_CODE_PREFIX = 'QAWAFIL1:';
 
@@ -232,7 +234,7 @@ const DEFAULT_SAVE = {
   v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1, lv: 1, xp: 0,
   traderRuns: 0, thiefRuns: 0, hunterRuns: 0, lastRun: null, savedAt: 0, profile: null,
   bag: [], stock: null,
-  settings: { sfx: 1, music: 1, vib: 1, auto: 0 }
+  settings: { sfx: 1, music: 1, vib: 1, auto: 0 }, storeCrates: 0, storeCap: 30
 };
 
 /* ---------- الدروب: نوع وندرة وسعر عشوائي موزون ---------- */
@@ -379,6 +381,8 @@ function migrate(raw) {
     vib: st.vib === 0 ? 0 : 1,
     auto: [0, 1, 2].indexOf(Number(st.auto)) >= 0 ? Number(st.auto) : 0
   };
+  out.storeCap = Math.max(STORE_MAX, Math.floor(Number(out.storeCap) || STORE_MAX));
+  out.storeCrates = Math.max(0, Math.min(out.storeCap, Math.floor(Number(out.storeCrates) || 0)));
   out.lv = Math.max(1, Math.floor(Number(out.lv) || 1));
   out.xp = Math.max(0, Math.floor(Number(out.xp) || 0));
   if (!Array.isArray(out.bag)) out.bag = [];
@@ -743,6 +747,7 @@ SCREENS.home = function () {
     '<div class="spacer"></div>' +
     '<div class="btnrow">' +
       '<button class="btn ghost sm" data-act="rules">إزاي تلعب</button>' +
+      '<button class="btn ghost sm" data-act="store">المخزن (' + (S.storeCrates || 0) + ')</button>' +
       '<button class="btn ghost sm" data-act="savesheet">الحفظ</button>' +
     '</div>' +
     '<p class="tiny muted center">طريق برقة · الإصدار ' + GAME_VERSION + '</p>' +
@@ -905,6 +910,34 @@ const BUY_PRICE = 100;
 const HUNTER_FEE = 250;
 const CHARM_PRICE = 100;
 
+function storeCap() { return Math.max(STORE_MAX, S.storeCap || STORE_MAX); }
+function storeExpandCost() { return 400 + Math.max(0, storeCap() - STORE_MAX) * 25; }
+
+SCREENS.store = function () {
+  const have = S.storeCrates || 0;
+  const cap = storeCap();
+  return '<div class="screen">' + topbar() +
+    '<div><h2>المخزن</h2><p class="small muted">مخزن البيت بيفضل معاك بين الرحلات. العربية بتشيل لحد ' + CART_MAX + ' صندوق، والمخزن بيكبر معاك — كل توسيع +١٠ صناديق.</p></div>' +
+    '<div class="card">' +
+      '<div class="kv"><span class="muted">في المخزن</span><b>\u2066' + have + ' / ' + cap + '\u2069 صندوق</b></div>' +
+      '<div class="kv"><span class="muted">سعر الصندوق</span><b>' + BUY_PRICE + ' فضة</b></div>' +
+    '</div>' +
+    '<div class="btnrow">' +
+      '<button class="btn sm" data-act="storebuy" data-n="1"' + (S.gold < BUY_PRICE || have >= cap ? ' disabled' : '') + '>اشتري ١</button>' +
+      '<button class="btn sm" data-act="storebuy" data-n="5"' + (S.gold < BUY_PRICE * 5 || have >= cap ? ' disabled' : '') + '>اشتري ٥</button>' +
+      '<button class="btn sm ghost" data-act="storebuy" data-n="max"' + (S.gold < BUY_PRICE || have >= cap ? ' disabled' : '') + '>املأه</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="display:flex;align-items:center;gap:12px">' +
+        '<div style="flex:1"><h3>توسيع المخزن</h3><p class="why">+١٠ صناديق للسعة. السعر بيزيد مع كل توسيع.</p></div>' +
+        '<button class="btn sm ' + (S.gold >= storeExpandCost() ? '' : 'ghost') + '" style="width:auto;min-width:110px" data-act="storeup"' + (S.gold < storeExpandCost() ? ' disabled' : '') + '>' + fmt(storeExpandCost()) + ' فضة</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="spacer"></div>' +
+    '<p class="tiny muted">البضاعة اللي في المخزن بتحمّلها من شاشة «سوق الخان» قبل ما تنطلق — بتوفر عليك تشتري بسعر النهاردة.</p>' +
+    '<button class="btn ghost" data-act="home">رجوع</button></div>';
+};
+
 SCREENS.trader = function () {
   const maxQty = clamp(Math.floor(S.gold / BUY_PRICE), 0, 20);
   const qty = clamp(RUN.qty == null ? Math.min(5, maxQty) : RUN.qty, 0, maxQty);
@@ -936,6 +969,12 @@ SCREENS.trader = function () {
     '<div class="btnrow">' +
       '<button class="btn ghost sm" data-act="qty" data-d="max">الكل</button>' +
       '<button class="btn ghost sm" data-act="qty" data-d="0">صفر</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="display:flex;align-items:center;gap:12px">' +
+        '<div style="flex:1"><h3>من المخزن</h3><p class="why">معاك ' + (S.storeCrates || 0) + ' صندوق في مخزن البيت — تحمّلهم العربية ببلاش.</p></div>' +
+        '<button class="btn sm ghost" style="width:auto;min-width:96px" data-act="loadstore"' + ((S.storeCrates || 0) < 1 || qty >= CART_MAX ? ' disabled' : '') + '>حمّل</button>' +
+      '</div>' +
     '</div>' +
     '<div class="card' + (RUN.hire ? ' sel' : '') + '">' +
       '<div style="display:flex;align-items:center;gap:12px">' +
@@ -1787,9 +1826,11 @@ AFTER.world = function () {
               sfx('hurt'); spawnParts(W.px, W.py, 5, '#c96a4a');
               W.nums.push({ x: W.px, y: W.py, v: '−' + dmg, col: '#e2705a', t: 1.3, big: true });
               if (W.hp <= 0) {
-                RUN.crates = Math.max(0, RUN.crates - 1);
+                const lostN = Math.max(1, Math.round(RUN.crates * 0.25));
+                RUN.crates = Math.max(0, RUN.crates - lostN);
+                RUN.lost = (RUN.lost || 0) + lostN;
                 W.hp = Math.max(12, Math.round(playerMaxHp() / 2));
-                toast('اتكسّرت! ضاع صندوق — فاضل ' + RUN.crates);
+                toast('اتكسّرت العربية! ضاع ' + lostN + ' صندوق — فاضل ' + RUN.crates);
                 if (RUN.crates <= 0) { W.foe = null; RUN.paused = true; go('sell'); return; }
               }
             }
@@ -2000,13 +2041,15 @@ AFTER.world = function () {
         ctx.save();
         ctx.textAlign = 'center';
         ctx.font = '700 8.5px system-ui,sans-serif';
+        const busy = (W.nums || []).some(function (n) { return n.big && Math.hypot(n.x - f.x, n.y - f.y) < 2.8; });
+        if (busy) { ctx.globalAlpha = 0.34; }
         const label = f.name + ' · ليفل ' + f.lv;
         const lw = ctx.measureText(label).width + 9;
         ctx.fillStyle = 'rgba(0,0,0,.62)';
         if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(sp[0] - lw / 2, sp[1] - fsh - 18, lw, 11, 3); ctx.fill(); }
         else ctx.fillRect(sp[0] - lw / 2, sp[1] - fsh - 18, lw, 11);
         ctx.fillStyle = '#f3d9b6';
-        ctx.fillText(label, sp[0], sp[1] - fsh - 9.5);
+        ctx.fillText(label, sp[0], sp[1] - fsh - 9.5 - (busy ? 9 : 0));
         const bw = 40;
         ctx.fillStyle = 'rgba(0,0,0,.62)';
         ctx.fillRect(sp[0] - bw / 2 - 1, sp[1] - fsh - 6, bw + 2, 6);
@@ -2037,10 +2080,13 @@ AFTER.world = function () {
       ctx.globalAlpha = Math.min(1, Math.max(0, n.t) / 0.5);
       ctx.font = '800 ' + (n.big ? 15 : 11) + 'px system-ui,sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(0,0,0,.55)';
-      ctx.fillText(n.v, s3[0] + 1, s3[1] - 36 - up + 1);
+      // الرقم الطاير فوق لافتة الوحش، مش فوقها — الاتنين لازم يتقروا
+      const ny = s3[1] - 40 - up;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,.7)';
+      ctx.strokeText(n.v, s3[0], ny);
       ctx.fillStyle = n.col;
-      ctx.fillText(n.v, s3[0], s3[1] - 36 - up);
+      ctx.fillText(n.v, s3[0], ny);
       ctx.restore();
     }
     if (W && W.mode !== 'city') {
@@ -2674,7 +2720,7 @@ SCREENS.sheet = function () {
   const wk = (WEAPONS[p.origin] || []).filter(function (w) { return w.id === p.weaponId; })[0];
   const need = needXp(S.lv);
   const pct = Math.max(0, Math.min(100, Math.round((S.xp / need) * 100)));
-  const mount = RUN && RUN.mount ? (RUN.mount.name + ' · صحة ' + Math.round(RUN.mount.hp) + '/' + RUN.mount.maxhp) : 'مفيش دابة';
+  const mount = RUN && RUN.mount ? (RUN.mount.name + ' · صحة \u2066' + Math.round(RUN.mount.hp) + '/' + RUN.mount.maxhp + '\u2069') : 'مفيش دابة';
   return '<div class="screen"><div class="topbar"><button class="btn ghost sm" data-act="sheetclose">رجوع</button>' +
     '<span class="pill"><b>' + fmt(S.gold) + '</b> فضة</span></div>' +
     '<h1>ورقة الشخصيات</h1>' +
@@ -2684,7 +2730,7 @@ SCREENS.sheet = function () {
       '<div class="small muted">' + (p.origin === 'cn' ? 'الصين' : p.origin === 'af' ? 'إفريقيا' : 'الشام') + ' · ' + (wk ? wk.name : 'سلاح') + '</div>' +
       '<div class="small">المستوى <b>' + S.lv + '</b></div>' +
       '<div class="bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="tiny muted">' + S.xp + ' / ' + need + ' خبرة</div></div>' +
+      '<div class="tiny muted">\u2066' + S.xp + ' / ' + need + '\u2069 خبرة</div></div>' +
     '</div>' +
     '<div class="card">' +
       '<div class="kv"><span class="muted">الفضة</span><b>' + fmt(S.gold) + '</b></div>' +
@@ -2771,6 +2817,24 @@ function endRun(result) {
   RUN.result = result;
   RUN.result.loan = loan;
   go('result');
+  autoNextRun();
+}
+
+// لو اللعب التلقائي شغال: يشتري بضاعة ويبدأ رحلة جديدة لوحده
+let AUTO_CHAIN_T = null;
+function autoNextRun() {
+  if (AUTO_CHAIN_T) { clearTimeout(AUTO_CHAIN_T); AUTO_CHAIN_T = null; }
+  if (!S.settings || !S.settings.auto) return;
+  AUTO_CHAIN_T = setTimeout(function () {
+    AUTO_CHAIN_T = null;
+    if (SCREEN !== 'result' || !S.settings.auto) return;
+    const road = 'mid';
+    RUN = { role: 'trader', roadId: road, qty: Math.min(CART_MAX, Math.max(1, Math.floor(S.gold / BUY_PRICE))), hire: false, charm: false, startHour: 14 + Math.random() * 4 };
+    const cost = RUN.qty * BUY_PRICE;
+    if (RUN.qty < 1 || cost > S.gold) { toast('التلقائي وقف: مش معاك فلوس كفاية'); go('home'); return; }
+    toast('التلقائي: رحلة جديدة بـ' + RUN.qty + ' صندوق');
+    startTrader();
+  }, 2200);
 }
 
 SCREENS.result = function () {
@@ -3156,6 +3220,38 @@ const EXTRA_HANDLERS = {
   road: function (d) { RUN.roadId = d.road; render(); },
   hire: function () { RUN.hire = !RUN.hire; render(); },
   charm: function () { RUN.charm = !RUN.charm; render(); },
+  store: function () { go('store'); },
+  storeup: function () {
+    const c = storeExpandCost();
+    if (S.gold < c) return;
+    S.gold -= c;
+    S.storeCap = storeCap() + 10;
+    persist(); sfx('level');
+    toast('وسّعت المخزن — السعة بقت ' + storeCap() + ' صندوق');
+    render();
+  },
+  storebuy: function (d) {
+    let n = d.n === 'max' ? storeCap() - (S.storeCrates || 0) : Number(d.n) || 1;
+    n = Math.min(n, storeCap() - (S.storeCrates || 0), Math.floor(S.gold / BUY_PRICE));
+    if (n <= 0) return;
+    S.gold -= n * BUY_PRICE;
+    S.storeCrates = (S.storeCrates || 0) + n;
+    persist(); sfx('coin');
+    toast('اشتريت ' + n + ' صندوق للمخزن');
+    render();
+  },
+  loadstore: function () {
+    const have = S.storeCrates || 0;
+    if (!RUN || have < 1) return;
+    const room = Math.max(0, CART_MAX - (RUN.qty || 0));
+    const n = Math.min(have, room, 10);
+    if (n <= 0) return;
+    S.storeCrates = have - n;
+    RUN.qty = (RUN.qty || 0) + n;
+    persist(); sfx('coin');
+    toast('حمّلت ' + n + ' صندوق من المخزن');
+    render();
+  },
   startTrader: function () { startTrader(); },
   opt: function (d) {
     const o = RUN.event.opts[Number(d.i)];
