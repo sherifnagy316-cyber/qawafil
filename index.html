@@ -1145,7 +1145,12 @@ function mobKind(lv) {
   if (lv <= 40) return Math.random() < 0.5 ? 'mob-wolf' : 'mob-snake';
   return Math.random() < 0.6 ? 'bandit' : 'mob-scorp';
 }
-function mobName(lv) {
+// الاسم مربوط بنوع الوحش (الأرت) مش بالمستوى — الضبع اسمه ضبع في أي منطقة
+function mobName(lv, kind) {
+  if (kind === 'mob-wolf') return 'ذئب صحراوي';
+  if (kind === 'mob-hyena') return 'ضبع';
+  if (kind === 'mob-scorp') return 'عقرب صحراوي';
+  if (kind === 'mob-snake') return 'أفعى';
   if (lv <= 10) return 'لص صغير';
   if (lv <= 20) return 'قاطع طريق';
   if (lv <= 30) return 'فارس متمرد';
@@ -1163,9 +1168,10 @@ function spawnParts(x, y, n, col) {
 
 function mkMob(x, y, lv) {
   const hp = 45 + lv * 18;
+  const kind = mobKind(lv);
   return {
     x: x, y: y, hx: x, hy: y, lv: lv, hp: hp, maxhp: hp, dmg: 5 + lv * 2,
-    xp: 12 + lv * 4, name: mobName(lv), art: mobKind(lv), isMob: true,
+    xp: 12 + lv * 4, art: kind, name: mobName(lv, kind), isMob: true,
     dead: false, deadT: 0, respawnAt: 0, hitT: 0, cd: 1.2, slow: 0, strikeT: 0
   };
 }
