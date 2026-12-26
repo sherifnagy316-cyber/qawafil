@@ -194,6 +194,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .gearb i{display:block;width:16px;height:2px;background:#e9d3a6;border-radius:2px}
 .gearb i:nth-child(2){width:10px}
 .gearb:active{transform:scale(.95)}
+.autob{height:38px;padding:0 10px;border-radius:11px;background:rgba(24,18,14,.88);border:1px solid rgba(226,178,100,.45);color:#cbb49a;font:inherit;font-size:12px;font-weight:700}
+.autob.on1{background:rgba(150,60,40,.9);border-color:rgba(240,150,110,.7);color:#ffe3d2}
+.autob.on2{background:rgba(40,110,90,.9);border-color:rgba(130,220,190,.7);color:#d8fff1}
+.autob:active{transform:scale(.96)}
 .wzone2{position:absolute;top:calc(60px + env(safe-area-inset-top));inset-inline:0;text-align:center;font-size:12px;color:#e6d3b6;z-index:8;pointer-events:none;text-shadow:0 1px 3px #000;transition:opacity .25s}
 .wzone2.hide{opacity:0}
 .wzone2.danger{color:#ffb3a1}
@@ -227,7 +231,7 @@ const DEFAULT_SAVE = {
   v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1, lv: 1, xp: 0,
   traderRuns: 0, thiefRuns: 0, hunterRuns: 0, lastRun: null, savedAt: 0, profile: null,
   bag: [], stock: null,
-  settings: { sfx: 1, music: 1, vib: 1 }
+  settings: { sfx: 1, music: 1, vib: 1, auto: 0 }
 };
 
 /* ---------- الدروب: نوع وندرة وسعر عشوائي موزون ---------- */
@@ -371,7 +375,8 @@ function migrate(raw) {
   out.settings = {
     sfx: st.sfx === 0 ? 0 : 1,
     music: st.music === 0 ? 0 : 1,
-    vib: st.vib === 0 ? 0 : 1
+    vib: st.vib === 0 ? 0 : 1,
+    auto: [0, 1, 2].indexOf(Number(st.auto)) >= 0 ? Number(st.auto) : 0
   };
   out.lv = Math.max(1, Math.floor(Number(out.lv) || 1));
   out.xp = Math.max(0, Math.floor(Number(out.xp) || 0));
@@ -1216,7 +1221,8 @@ SCREENS.world = function () {
   return '<div class="wscreen">' +
     '<canvas id="worldcv"></canvas>' +
     '<div class="wbar" id="wbar">' +
-      '<div class="wbr"><button class="gearb" data-act="wsettings" aria-label="الإعدادات"><i></i><i></i><i></i></button></div>' +
+      '<div class="wbr"><button class="gearb" data-act="wsettings" aria-label="الإعدادات"><i></i><i></i><i></i></button>' +
+        '<button class="autob" id="autob" data-act="autotog">تلقائي</button></div>' +
       '<div class="wbm" id="wgoldbox"><span class="cn"></span><b id="wgold">' + money(S.gold) + '</b></div>' +
       '<div class="wbl">' +
         '<div class="hprow"><span class="hpnum" id="whpnum">' + Math.max(0, Math.round(W ? W.hp : playerMaxHp())) + '/' + playerMaxHp() + '</span><div class="hpbar"><i id="whpfill" style="width:' + (W ? Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) : 100) + '%"></i></div></div>' +
@@ -1491,8 +1497,56 @@ AFTER.world = function () {
     }
   }
 
+  function autoOn() { return (S.settings && S.settings.auto) || 0; }
+  // اللعب التلقائي: وضع ١ محارب (يقاتل ويمشي) ووضع ٢ تاجر (يتجنب القتال إلا مع الأضعف)
+  function autoStep() {
+    const mode = autoOn();
+    if (!mode || !W) { if (W) W.autoDir = null; return; }
+    W.autoDir = null;
+    if (W.ev) {
+      if (!W.autoEvT) W.autoEvT = W.t + 1.4;
+      if (W.t >= W.autoEvT) {
+        if (W.ev.result) { W.autoEvT = 0; handle('wresume'); }
+        else {
+          const i = W.ev.opts.findIndex(function (o) { return !o.disabled; });
+          if (i >= 0) { W.autoEvT = 0; handle('wopt', { i: i }); }
+        }
+      }
+      return;
+    }
+    if (W.mode === 'city') {
+      const gx = W.gate.x - W.px, gy = W.gate.y - W.py, gn = Math.hypot(gx, gy) || 1;
+      if (gn > 1.4) W.autoDir = { dx: gx / gn, dy: gy / gn };
+      return;
+    }
+    if (W.foe && !W.foe.dead) {
+      const f = W.foe;
+      const much = f.lv > S.lv + (mode === 1 ? 7 : 2);   // التاجر التلقائي بيهرب بدري
+      const last = W.autoT || 0;
+      if (much) { if (W.t - last > 1.3) { W.autoT = W.t; handle('fight', { k: 'run' }); } }
+      else if (W.hp < W.maxhp * 0.32) { if (W.t - last > 1.5) { W.autoT = W.t; handle('fight', { k: 'def' }); } }
+      else handle('fight', { k: 'atk' });
+      return;
+    }
+    // لو الطريق مسدود (واقف مكانه) نرجع لورا شوية ندور على قتال
+    const moved = Math.abs(W.px - (W.autoLX || 0)) + Math.abs(W.py - (W.autoLY || 0));
+    if (moved < 0.25) W.autoStuck = (W.autoStuck || 0) + 1; else W.autoStuck = 0;
+    W.autoLX = W.px; W.autoLY = W.py;
+    if (W.autoStuck > 24) { W.autoStuck = 0; W.autoBack = W.t + 7; }
+    const back = (W.autoBack || 0) > W.t;
+    const ty = back ? Math.min(START_Y - 2, W.py + 12) : Math.min(START_Y - 2, W.py - 9);
+    const tx = roadX(ty);
+    // الاتجاه في العالم → اتجاه العصا على الشاشة (نفس تحويل اللعبة بالعكس)
+    const wx = tx - W.px, wy = ty - W.py, wn = Math.hypot(wx, wy) || 1;
+    const ux = wx / wn, uy = wy / wn;
+    let jx = (ux - uy), jy = (ux + uy);
+    const jn = Math.hypot(jx, jy) || 1;
+    W.autoDir = { dx: (jx / jn) * 0.8, dy: (jy / jn) * 0.8 };
+  }
+
   function update(dt) {
     if (W.hitStop > 0) { W.hitStop -= dt; return; }
+    autoStep();
     W.t += dt;
     if (W.shake) W.shake = Math.max(0, W.shake - dt * 26);
     if (W.parts && W.parts.length) {
@@ -1509,6 +1563,7 @@ AFTER.world = function () {
       const py0 = W.py;
       let dx = 0, dy = 0;
       if (W.joy) { dx = W.joy.dx; dy = W.joy.dy; }
+      else if (W.autoDir) { dx = W.autoDir.dx; dy = W.autoDir.dy; }
       if (KEYS.up) dy -= 1; if (KEYS.down) dy += 1;
       if (KEYS.left) dx -= 1; if (KEYS.right) dx += 1;
       const m = Math.hypot(dx, dy);
@@ -1945,6 +2000,14 @@ AFTER.world = function () {
         gb.textContent = money(S.gold);
         if (box) { box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); }
       }
+    }
+    const ab = document.getElementById('autob');
+    if (ab) {
+      const n = (S.settings && S.settings.auto) || 0;
+      const lt = n === 0 ? 'تلقائي' : n === 1 ? 'محارب تلقائي' : 'تاجر تلقائي';
+      if (ab.textContent !== lt) ab.textContent = lt;
+      if (ab.classList.contains('on1') !== (n === 1)) ab.classList.toggle('on1', n === 1);
+      if (ab.classList.contains('on2') !== (n === 2)) ab.classList.toggle('on2', n === 2);
     }
     const z = document.getElementById('wzone2');
     if (z) {
@@ -2749,6 +2812,20 @@ const EXTRA_HANDLERS = {
     else if (d.d === '0') RUN.qty = 0;
     else RUN.qty = clamp((RUN.qty || 0) + Number(d.d), 0, max);
     render();
+  },
+  autotog: function () {
+    if (!S.settings) return;
+    const n = ((S.settings.auto || 0) + 1) % 3;
+    S.settings.auto = n;
+    persist();
+    const b = document.getElementById('autob');
+    if (b) {
+      b.classList.toggle('on1', n === 1);
+      b.classList.toggle('on2', n === 2);
+      b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+    }
+    toast(n === 0 ? 'اللعب التلقائي مقفول' : n === 1 ? 'تلقائي: محارب — بيقاتل ويكمّل' : 'تلقائي: تاجر — بيتجنب القتال ويسوق للبيع');
+    if (n) sfx('ui');
   },
   wsettings: function () {
     const p = document.getElementById('wset');
