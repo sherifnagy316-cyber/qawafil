@@ -1007,6 +1007,14 @@ function biomeAt(y) {
 }
 
 const START_Y = 516, END_Y = 16;   // السفر ناحية أعلى الشاشة — الطريق ٥٠٠ وحدة (٥× أطول مع السرعة ٥×)
+const MOUNTS = [
+  { id: 'horse', name: 'حصان', price: 900, spd: 1.5, hp: 70, tonic: 120, art: 'mount-horse',
+    desc: 'أسرع حيوان — بيوصل بك بدرّي قبل ما الكمين يلحقك' },
+  { id: 'croc', name: 'تمساح', price: 1700, spd: 1.22, hp: 130, tonic: 200, art: 'mount-croc',
+    desc: 'بطيء بس جلده بيستحمل الضرب بدالك' },
+  { id: 'elephant', name: 'فيل', price: 3000, spd: 1.12, hp: 190, tonic: 300, art: 'mount-ele',
+    desc: 'أثقل حيوان — بيتحمل معظم الضرب واللصوص بتخاف منه' }
+];
 const ROAD_HALF = 1.3;                  // عرض المسار ~تلت اللي كان
 const SPD_MUL = 5;                    // سرعة القافلة ×٥ بطلب شريف
 const WALK_SPD = 3.4 * SPD_MUL, RUN_SPD = 7.4 * SPD_MUL;   // ١٧ / ٣٧ وحدة/ث — النسبة بينهم ~٢.٢×
@@ -1033,7 +1041,8 @@ const ART_LIST = ['ground-sand', 'ground-road', 'palm', 'rock', 'ruins', 'tent',
   'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5',
   'b-stable', 'b-pharmacy', 'b-trade', 'b-house1', 'b-house2', 'b-house3',
   'b-stall-red', 'b-stall-blue', 'b-stall-yellow', 'b-well',
-  'p-crates', 'p-jars', 'p-awning', 'p-palm2'];
+  'p-crates', 'p-jars', 'p-awning', 'p-palm2',
+  'mount-horse', 'mount-croc', 'mount-ele'];
 let ART_READY = false, ART_LEFT = ART_LIST.length, ART_STARTED = false, ART_WAIT = [];
 
 function loadArt(done) {
@@ -1240,6 +1249,7 @@ SCREENS.world = function () {
       '<button class="quit" data-act="exitworld">اطلع من الطريق</button>' +
     '</div>' +
     '<button class="wshop" id="wshop" data-act="market" style="display:none">السوق</button>' +
+    '<button class="wshop" id="wstable" data-act="stable" style="display:none;top:170px">الإسطبل</button>' +
     '<div class="whint" id="whint">اسحب في أي حتة عشان القافلة تمشي</div>' +
     '<div class="wjoy" id="wjoy"><i></i></div>' +
     '<div class="wfight" id="wfight"><div class="ftop"><b id="fname">قاطع طريق</b><span id="fmeta"></span></div><div class="fbar"><i id="fhp"></i></div>' +
@@ -1578,7 +1588,8 @@ AFTER.world = function () {
         const run = m > 0.62;
         // وانت في معركة السرعة بتتحدد: تقدر تبعد بشق الأنفس بس مش تسبقه بفرق كبير
         const engaged = W.foe && !W.foe.dead;
-        const base = Math.min((run ? RUN_SPD : WALK_SPD), engaged ? 11 : 1e9);
+        const mspd = (RUN.mount && RUN.mount.hp > 0) ? RUN.mount.spd : 1;
+        const base = Math.min((run ? RUN_SPD : WALK_SPD) * mspd, engaged ? 11 * mspd : 1e9);
         // وزن: تسارع بسيط بدل ما تبقى خطية
         W.spd = (W.spd || 0) + (base - (W.spd || 0)) * Math.min(1, dt * 9);
         const sp = W.spd * off * dt;
@@ -1626,6 +1637,13 @@ AFTER.world = function () {
           }
         }
         if (W.warnT > 0) W.warnT -= dt;
+      // جرعة تلقائية للدابة لما صحتها تقل
+      if (RUN.mount && RUN.mount.hp > 0 && RUN.mount.hp < RUN.mount.maxhp * 0.35 && (RUN.mount.tonics || 0) > 0 && (!W.tonicT || W.t - W.tonicT > 3)) {
+        W.tonicT = W.t;
+        RUN.mount.tonics--;
+        RUN.mount.hp = Math.min(RUN.mount.maxhp, RUN.mount.hp + Math.round(RUN.mount.maxhp * 0.45));
+        toast('شربت جرعة للدابة — صحتها ' + Math.round(RUN.mount.hp));
+      }
       }
       if (W.mode === 'city') {
         W.px = clamp(W.px, 4, CITY_W - 4);
@@ -1713,7 +1731,17 @@ AFTER.world = function () {
             f.cd = 1.5; f.strikeT = 0.45;
             if (W.guard > 0) { W.nums.push({ x: W.px, y: W.py, v: 'صدّ', col: '#9fd8b0', t: 1.2, big: false }); }
             else {
-              const dmg = Math.max(3, f.dmg - Math.floor((S.lv - 1) * 0.8));
+              let dmg = Math.max(3, f.dmg - Math.floor((S.lv - 1) * 0.8));
+              // الدابة بتستحمل ٦٠٪ من الضرب لحد ما تقع
+              if (RUN.mount && RUN.mount.hp > 0) {
+                const soak = Math.round(dmg * 0.6);
+                RUN.mount.hp = Math.max(0, RUN.mount.hp - soak);
+                dmg = Math.max(1, dmg - soak);
+                if (RUN.mount.hp <= 0) {
+                  toast('الدابة وقعت وهربت! بقت على رجلك');
+                  RUN.mount = null; sfx('die');
+                }
+              }
               W.hp = Math.max(0, W.hp - dmg);
               W.shake = Math.min(7, (W.shake || 0) + 3);
               sfx('hurt'); spawnParts(W.px, W.py, 5, '#c96a4a');
@@ -1816,6 +1844,9 @@ AFTER.world = function () {
       ctx.beginPath(); ctx.ellipse(s[0], s[1] - 1, 21, 9, 0, 0, 7);
       ctx.strokeStyle = 'rgba(255,226,170,.16)'; ctx.lineWidth = 1.2; ctx.stroke();
       sprite(ART.cart, W.px, W.py, 74, 30);
+      if (RUN && RUN.mount && RUN.mount.hp > 0) {
+        sprite(ART[RUN.mount.art], W.px - 1.5, W.py + 0.9, RUN.mount.id === 'elephant' ? 80 : RUN.mount.id === 'croc' ? 44 : 64, 16);
+      }
       const fr = W.moving ? (Math.floor(W.walk) % 6) : 0;
       sprite(ART['hero-' + fr], W.px + 1.9, W.py + 0.5, 56, 13);
     } });
@@ -1962,6 +1993,11 @@ AFTER.world = function () {
 
     const sh = document.getElementById('wshop');
     if (sh) sh.style.display = (W.py < END_Y + 14) ? 'block' : 'none';
+    const stb = document.getElementById('wstable');
+    if (stb) {
+      const near = W.mode === 'city' && Math.hypot(W.px - (CITY_W / 2 + 3.6), W.py - (CITY_H / 2 + 0.2)) < 3.4;
+      stb.style.display = near ? 'block' : 'none';
+    }
     const fb = document.getElementById('wfight');
     if (fb) {
       const on = !!(W.foe && !W.foe.dead);
@@ -2557,6 +2593,26 @@ SCREENS.market = function () {
     '<p class="tiny muted">الشنطة: ' + bag.length + ' قطعة · الفضّة: ' + fmt(S.gold) + '</p></div>';
 };
 
+SCREENS.stable = function () {
+  const m = RUN && RUN.mount;
+  const rows = MOUNTS.map(function (x) {
+    const owned = m && m.id === x.id;
+    return '<div class="mrow"><div class="mi"><b>' + x.name + (owned ? ' · معاك' : '') + '</b>' +
+      '<span>' + x.desc + '</span><span>صحة ' + x.hp + ' · سرعة ×' + x.spd + '</span></div>' +
+      (owned ? '<button class="btn sm ghost" data-act="sttonic" data-id="' + x.id + '">جرعة ' + fmt(x.tonic) + '</button>'
+             : '<button class="btn sm" data-act="stbuy" data-id="' + x.id + '"' + (S.gold < x.price ? ' disabled' : '') + '>' + fmt(x.price) + ' فضة</button>') +
+      '</div>';
+  }).join('');
+  return '<div class="screen"><div class="topbar"><button class="btn ghost sm" data-act="stableclose">رجوع</button>' +
+    '<span class="pill"><b>' + fmt(S.gold) + '</b> فضة</span></div>' +
+    '<h1>الإسطبل</h1>' +
+    '<p class="small muted">دابة واحدة معاك في الرحلة. بتاخد ٦٠٪ من الضرب بدالك، ولو وقعت بتهرب وبتكمل على رجلك.</p>' +
+    '<div class="card">' + rows + '</div>' +
+    (m ? '<p class="small">معاك دلوقتي: <b>' + m.name + '</b> — صحة ' + Math.round(m.hp) + '/' + m.maxhp + ' · جرعات ' + (m.tonics || 0) +
+         ' <button class="btn sm ghost" data-act="strelease">سيبه</button></p>' : '') +
+    '</div>';
+};
+
 SCREENS.sell = function () {
   if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
   const revenue = RUN.crates * RUN.price;
@@ -2861,6 +2917,27 @@ const EXTRA_HANDLERS = {
     sfx('coin');
     toast(SAVE_OK ? 'اتحفظ — تقدمك محفوظ' : 'الحفظ مش شغال في المتصفح ده');
   },
+  stable: function () { RUN.paused = true; go('stable'); },
+  stableclose: function () { if (RUN) RUN.paused = false; go('road'); },
+  stbuy: function (d) {
+    const x = MOUNTS.filter(function (y) { return y.id === d.id; })[0];
+    if (!x || S.gold < x.price) return;
+    S.gold -= x.price;
+    RUN.mount = { id: x.id, name: x.name, art: x.art, spd: x.spd, hp: x.hp, maxhp: x.hp, tonics: 1 };
+    persist(); sfx('coin');
+    toast('اشتريت ' + x.name + ' — صحة ' + x.hp + ' وجرعة معاه');
+    render();
+  },
+  sttonic: function (d) {
+    const x = MOUNTS.filter(function (y) { return y.id === d.id; })[0];
+    if (!x || !RUN.mount || S.gold < x.tonic) return;
+    S.gold -= x.tonic;
+    RUN.mount.tonics = (RUN.mount.tonics || 0) + 1;
+    persist(); sfx('coin');
+    toast('جرعة زيادة للدابة — معاك ' + RUN.mount.tonics);
+    render();
+  },
+  strelease: function () { if (RUN) RUN.mount = null; render(); },
   exitworld: function () {
     RUN.paused = true;
     showSheet('<h2>تسيب الطريق؟</h2><p class="small muted">لو خرجت دلوقتي البضاعة اللي معاك تضيع.</p>' +
