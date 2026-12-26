@@ -224,6 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
+const GAME_VERSION = '2.8.1';
 const SAVE_VERSION = 2;
 const SAVE_CODE_PREFIX = 'QAWAFIL1:';
 
@@ -744,6 +745,7 @@ SCREENS.home = function () {
       '<button class="btn ghost sm" data-act="rules">إزاي تلعب</button>' +
       '<button class="btn ghost sm" data-act="savesheet">الحفظ</button>' +
     '</div>' +
+    '<p class="tiny muted center">طريق برقة · الإصدار ' + GAME_VERSION + '</p>' +
     '<p class="tiny muted center">' + saveLine + '</p>' +
     '</div>';
 };
@@ -998,7 +1000,7 @@ const BIOMES = [
   { y0: 210, y1: 110, key: 'g-grass', name: 'مراعي جافة', lo: 31, hi: 40, light: 'rgba(214,226,150,.07)' },
   { y0: 110, y1: 16, key: 'g-clay', name: 'سبخة الملح', lo: 41, hi: 50, light: 'rgba(232,238,255,.09)' }
 ];
-function zoneLabel(bm) { return bm.lo + '–' + bm.hi; }
+function zoneLabel(bm) { return '\u2066' + bm.lo + '–' + bm.hi + '\u2069'; }
 // ساعات اليوم على الطريق: الفجر ٥، الضهر ١٢، المغرب ١٩
 function nightFactor(h) {
   if (h >= 7 && h < 18) return 0;
@@ -1274,6 +1276,7 @@ SCREENS.world = function () {
       '<button data-act="wset" data-k="vib">الاهتزاز <span class="st" id="stvib">شغال</span></button>' +
       '<div class="sep"></div>' +
       '<button data-act="sheet">ورقة الشخصيات</button>' +
+      '<button data-act="ver">الإصدار <span class="st">' + GAME_VERSION + '</span></button>' +
       '<button data-act="wsave">احفظ دلوقتي <span class="st" id="stsave">' + (SAVE_OK ? 'متحفظ' : 'مش متحفظ') + '</span></button>' +
       '<div class="sep"></div>' +
       '<button class="quit" data-act="exitworld">اطلع من الطريق</button>' +
@@ -1660,11 +1663,11 @@ AFTER.world = function () {
         if (zb !== W.zone) {
           W.zone = zb;
           if (zb.lo > S.lv + WALL_GAP) {
-            toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + zb.lo + '–' + zb.hi + ' ومستواك ' + S.lv);
+            toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + '\u2066' + zb.lo + '–' + zb.hi + '\u2069' + ' ومستواك ' + S.lv);
             W.warnT = 2.4;
             sfx('hurt');
           } else if (zb.lo <= S.lv) {
-            toast('دخلت ' + zb.name + ' · وحوش ' + zb.lo + '–' + zb.hi);
+            toast('دخلت ' + zb.name + ' · وحوش ' + '\u2066' + zb.lo + '–' + zb.hi + '\u2069');
           }
         }
         if (W.warnT > 0) W.warnT -= dt;
