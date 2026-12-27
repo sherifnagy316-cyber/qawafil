@@ -167,7 +167,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .wfight .fbar{height:9px;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden;margin-bottom:9px;border:1px solid rgba(226,196,142,.25)}
 .wfight .fbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c0392b,#e0803f)}
 .wfight .frow{display:flex;gap:8px}
-.wfight .fbtn{flex:1;padding:15px 8px;border-radius:15px;border:1px solid rgba(226,196,142,.38);background:rgba(28,20,16,.9);color:#f4e8d4;font:inherit;font-size:16px;font-weight:700}
+.wfight .fbtn.sk{background:linear-gradient(180deg,#5a4322,#3a2a14);border-color:rgba(240,200,120,.7);color:#ffe6b8}
+.fbtn.sk.cool{opacity:.55}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fbtn{padding:13px 6px;border-radius:15px;border:1px solid rgba(226,196,142,.38);background:rgba(28,20,16,.9);color:#f4e8d4;font:inherit;font-size:16px;font-weight:700}
 .wfight .fbtn:active{transform:scale(.97)}
 .wovl{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(12,8,6,.06) 0%,rgba(12,8,6,.34) 38%,rgba(12,8,6,.62) 100%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .wcard{width:100%;max-width:520px;background:#1d1716;border:1px solid #3b3132;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:82%;overflow:auto}
@@ -182,6 +185,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .wbr{pointer-events:auto;display:flex;gap:6px}
 .wbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .hprow{display:flex;align-items:center;gap:6px;width:100%}
+.num,.hpnum,.mpnum{direction:ltr;display:inline-flex;flex-direction:row;align-items:baseline;gap:2px}
+.num .sl,.hpnum .sl{opacity:.7}
+.mpbar i{background:linear-gradient(90deg,#2f5f96,#63a8e0)!important}
+.mpnum{color:#bcd9f2}
+.potb{position:absolute;top:96px;inset-inline-start:14px;z-index:7;padding:7px 12px;border-radius:12px;border:1px solid rgba(120,200,255,.5);background:rgba(18,28,40,.9);color:#cfe9ff;font:inherit;font-size:13px;font-weight:700}
 .hpbar{position:relative;flex:1;height:15px;border-radius:8px;background:rgba(20,14,10,.82);border:1px solid rgba(226,196,142,.35);overflow:hidden}
 .hpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8e2b1e,#d9503a 60%,#e88a5a);transition:width .16s}
 .hpnum{font-size:11px;color:#fff6e6;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.55)}
@@ -197,7 +205,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .gearb i{display:block;width:16px;height:2px;background:#e9d3a6;border-radius:2px}
 .gearb i:nth-child(2){width:10px}
 .gearb:active{transform:scale(.95)}
-.autob{height:38px;padding:0 10px;border-radius:11px;background:rgba(24,18,14,.88);border:1px solid rgba(226,178,100,.45);color:#cbb49a;font:inherit;font-size:12px;font-weight:700}
+.autob{height:38px;padding:0 8px;border-radius:11px;background:rgba(24,18,14,.88);border:1px solid rgba(226,178,100,.45);color:#cbb49a;font:inherit;font-size:12px;font-weight:700}
 .autob.on1{background:rgba(150,60,40,.9);border-color:rgba(240,150,110,.7);color:#ffe3d2}
 .autob.on2{background:rgba(40,110,90,.9);border-color:rgba(130,220,190,.7);color:#d8fff1}
 .autob:active{transform:scale(.96)}
@@ -227,7 +235,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.21';
+const GAME_VERSION = '2.24';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -236,8 +244,8 @@ const SAVE_CODE_PREFIX = 'QAWAFIL1:';
 const DEFAULT_SAVE = {
   v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1, lv: 1, xp: 0,
   traderRuns: 0, thiefRuns: 0, hunterRuns: 0, lastRun: null, savedAt: 0, profile: null,
-  bag: [], stock: null, worn: null,
-  settings: { sfx: 1, music: 1, vib: 1, auto: 0 }, storeCrates: 0, storeCap: 30, daily: null
+  bag: [], stock: null, worn: null, weaponTier: 'copper', pots: { hp: 0, mp: 0 }, wornCloth: null, wornAcc: null,
+  settings: { sfx: 1, music: 1, vib: 1, autoFight: 0, autoTrade: 0 }, storeCrates: 0, storeCap: 30, daily: null
 };
 
 /* ---------- الدروب: نوع وندرة وسعر عشوائي موزون ---------- */
@@ -246,7 +254,9 @@ const DROP_KINDS = [
   { id: 'weapon',  label: 'سلاح', w: 34, base: 190, names: ['سيف دمشقي', 'رمح قصير', 'خنجر نحاسي', 'قوس مرمّع', 'درع جلدي', 'فأس حرب'] },
   { id: 'gift',    label: 'هدية', w: 30, base: 150, names: ['بخور عدني', 'سجادة صغيرة', 'مبخرة نحاسية', 'قلادة خرز', 'صندوق عاج'] },
   { id: 'trinket', label: 'تحفة', w: 22, base: 240, names: ['فانوس زجاجي', 'عملة فضية قديمة', 'تميمة فيروز', 'مخطوطة ورق'] },
-  { id: 'rare',    label: 'نادر', w: 14, base: 460, names: ['جوهرة نادرة', 'سيف مطعّم بالذهب', 'خاتم ياقوت', 'آنية خزفية صينية'] }
+  { id: 'rare',    label: 'نادر', w: 14, base: 460, names: ['جوهرة نادرة', 'سيف مطعّم بالذهب', 'خاتم ياقوت', 'آنية خزفية صينية'] },
+  { id: 'cloth',   label: 'هدوم', w: 16, base: 170, names: ['قفطان قطني', 'عباءة صوف', 'ثوب كتان', 'بشت مطرّز', 'جبة بغدادية'] },
+  { id: 'acc',     label: 'إكسسوار', w: 16, base: 200, names: ['خاتم نحاس', 'سلسلة فضة', 'حزام جلد', 'عمامة قطن', 'سوار عاج'] }
 ];
 const RARITIES = [
   { id: 'common',   label: 'شائع',     w: 62, mul: 1 },
@@ -305,6 +315,36 @@ const CHARS = [
   { id:'af-female',  origin:'af', gender:'f', name:'أمينة',   role:'ست القافلة',    line:'بتشيل الحساب والسلاح في نفس الإيد.' }
 ];
 
+// تدرّج التسليح: المعدن بيغيّر الضربة فعلياً، والترقية بتدفع فضة مرة واحدة
+const WEAPON_TIERS = [
+  { id:'copper', name:'نحاسي', mult:1.00, need:1,  cost:0 },
+  { id:'iron',   name:'حديدي', mult:1.30, need:10, cost:1500 },
+  { id:'damask', name:'دمشقي', mult:1.65, need:24, cost:8000 },
+  { id:'steel',  name:'فولاذ', mult:2.10, need:38, cost:35000 }
+];
+function tierOf(id) { return WEAPON_TIERS.filter(function (t) { return t.id === id; })[0] || WEAPON_TIERS[0]; }
+function myTier() { return tierOf(S && S.weaponTier); }
+
+const SKILLS = {
+  'short-spear':    { name: 'طعنة خاطفة',   mp: 18, cd: 7,  mult: 2.0, need: 3 },
+  'hide-shield':    { name: 'صدّة الحديد',  mp: 15, cd: 8,  mult: 1.6, need: 3 },
+  'throwing-knives':{ name: 'رشق ثلاثي',    mp: 20, cd: 8,  mult: 2.2, need: 3 },
+  'sword-shield':   { name: 'ضربة الدرع',   mp: 18, cd: 7,  mult: 2.0, need: 3 },
+  'spear':          { name: 'طعنة من بعيد', mp: 16, cd: 6,  mult: 1.9, need: 3 },
+  'twohand':        { name: 'ضربة قاضية',   mp: 25, cd: 9,  mult: 2.8, need: 3 },
+  'crossbow':       { name: 'نشّابة مخترقة',mp: 22, cd: 8,  mult: 2.4, need: 3 },
+  'adam-staff':     { name: 'هزة الأرض',    mp: 30, cd: 10, mult: 2.6, need: 3 },
+  'polearm':        { name: 'شقّة طويلة',   mp: 20, cd: 8,  mult: 2.2, need: 3 },
+  'bow':            { name: 'سهم مشتعل',    mp: 20, cd: 8,  mult: 2.3, need: 3 },
+  'spear-t':        { name: 'طعنة مزدوجة',  mp: 18, cd: 7,  mult: 2.1, need: 3 },
+  'jian':           { name: 'قطع سريع',     mp: 16, cd: 6,  mult: 1.9, need: 3 }
+};
+function mySkill() {
+  const p = prof();
+  const sk = SKILLS[p ? p.weapon.id : ''] || { name: 'ضربة قوية', mp: 20, cd: 8, mult: 2.0, need: 3 };
+  return sk;
+}
+
 const WEAPONS = {
   af: [
     { id:'short-spear', name:'رمح قصير', ico:'', atk:3, def:1, tag:'reach', note:'مدى وضربة متوازنين' },
@@ -349,7 +389,9 @@ const money = (n) => arDigits(String(Math.round(Number(n) || 0)).replace(/\B(?=(
 // كل رقم ظاهر على الشاشة عربي-هندي — الأرقام اللاتينية ممنوعة في أي نص للاعب
 const AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
 function arDigits(v) { return String(v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; }); }
-const fmt = n => arDigits(Math.round(n).toLocaleString('en-US'));
+const fmt = n => { const v = Number(n); return arDigits(Math.round(Number.isFinite(v) ? v : 0).toLocaleString('en-US')); };   // أي قيمة مش رقم بتطلع ٠ مش NaN
+// أي «حالي/أقصى» بيتكتب معزول LTR — الأرقام العربية-الهندية + الشرطة المائلة في RTL بتعكس الترتيب
+const pair = (a, b) => '<span class="num"><span>' + fmt(a) + '</span><span class="sl">/</span><span>' + fmt(b) + '</span></span>';   // صف LTR صريح: الحالي أولاً
 const nowTime = ts => {
   try { return new Date(ts || Date.now()).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
   catch (e) { return ''; }
@@ -398,8 +440,16 @@ function migrate(raw) {
     sfx: st.sfx === 0 ? 0 : 1,
     music: st.music === 0 ? 0 : 1,
     vib: st.vib === 0 ? 0 : 1,
-    auto: [0, 1, 2].indexOf(Number(st.auto)) >= 0 ? Number(st.auto) : 0
+    // ترحيل غير مدمّر: الإعداد القديم auto (٠/١/٢) بيتحوّل لزرارين مستقلين
+    autoFight: (st.autoFight !== undefined) ? (st.autoFight ? 1 : 0)
+      : (([0, 1, 2].indexOf(Number(st.auto)) >= 0 ? Number(st.auto) : 0) === 1 ? 1 : 0),
+    autoTrade: (st.autoTrade !== undefined) ? (st.autoTrade ? 1 : 0)
+      : (([0, 1, 2].indexOf(Number(st.auto)) >= 0 ? Number(st.auto) : 0) === 2 ? 1 : 0)
   };
+  out.weaponTier = tierOf(out.weaponTier).id;
+  out.mp = Number.isFinite(out.mp) ? Math.max(0, Math.min(40 + (out.lv - 1) * 6, Number(out.mp))) : (40 + (out.lv - 1) * 6);   // حفظ قديم = MP كامل
+  const _pots = (out.pots && typeof out.pots === 'object') ? out.pots : {};
+  out.pots = { hp: Math.max(0, Math.floor(Number(_pots.hp) || 0)), mp: Math.max(0, Math.floor(Number(_pots.mp) || 0)) };
   out.storeCap = Math.max(STORE_MAX, Math.floor(Number(out.storeCap) || STORE_MAX));
   out.storeCrates = Math.max(0, Math.min(out.storeCap, Math.floor(Number(out.storeCrates) || 0)));
   out.lv = Math.max(1, Math.floor(Number(out.lv) || 1));
@@ -413,7 +463,7 @@ function migrate(raw) {
 function loadSave() {
   let raw = readSlot(SAVE_KEY);
   if (!raw) raw = readSlot(SAVE_BAK);
-  if (!raw) return Object.assign({}, DEFAULT_SAVE);
+  if (!raw) return migrate(Object.assign({}, DEFAULT_SAVE));   // أول تشغيل: يمرّ على نفس الترحيل
   try { return migrate(raw); }
   catch (e) {
     const bak = readSlot(SAVE_BAK);
@@ -846,6 +896,114 @@ function stashSheet() {
     '<button class="btn ghost sm" data-act="closesheet">اقفل</button>');
 }
 
+// شاشة الخياط: هدوم وإكسسوار من الشنطة، تلبيس بضغطة
+function clothSheet() {
+  const clothes = (S.bag || []).filter(function (x) { return x.kind === 'cloth'; });
+  const accs = (S.bag || []).filter(function (x) { return x.kind === 'acc'; });
+  function row(it, slot) {
+    const on = (slot === 'cloth' ? S.wornCloth : S.wornAcc) === it.id;
+    const bonus = slot === 'cloth'
+      ? 'دم +' + arDigits(Math.round((it.rarity === 'rare' ? 14 : it.rarity === 'uncommon' ? 8 : 4))) + '٪'
+      : 'ضربة +' + arDigits(it.rarity === 'rare' ? 3 : it.rarity === 'uncommon' ? 2 : 1);
+    return '<div class="card" style="border-color:' + (on ? 'var(--gold)' : 'var(--line)') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<b>' + it.name + '</b>' +
+        '<button class="btn sm ' + (on ? 'teal' : 'ghost') + '" style="width:auto;min-width:96px" data-act="wearitem" data-slot="' + slot + '" data-id="' + it.id + '">' + (on ? 'متلبّس ✓' : 'البس') + '</button>' +
+      '</div>' +
+      '<p class="why" style="margin-top:6px">' + (it.rarityLabel || '') + ' · ' + bonus + '</p>' +
+    '</div>';
+  }
+  showSheet('<h2>الخياط</h2>' +
+    '<p class="small muted">كل هدومك وإكسسواراتك في شاشة واحدة. اضغط تلبس فوراً.</p>' +
+    '<div class="kv"><span class="muted">لابس</span><b>' + ((wornItem(S.wornCloth) || {}).name || 'مفيش هدوم') + ' · ' + ((wornItem(S.wornAcc) || {}).name || 'مفيش إكسسوار') + '</b></div>' +
+    '<p class="small muted" style="margin-top:10px">هدوم (' + fmt(clothes.length) + ')</p>' +
+    (clothes.length ? clothes.map(function (x) { return row(x, 'cloth'); }).join('') : '<p class="why">لسه مفيش هدوم في شنطتك — بتيجي من الدروب بعد الرحلات.</p>') +
+    '<p class="small muted" style="margin-top:10px">إكسسوار (' + fmt(accs.length) + ')</p>' +
+    (accs.length ? accs.map(function (x) { return row(x, 'acc'); }).join('') : '<p class="why">لسه مفيش إكسسوار.</p>') +
+    '<button class="btn ghost sm" data-act="closesheet">اقفل</button>');
+}
+
+// بيت المرايا: تغيير الشكل
+function mirrorSheet() {
+  const p = S.profile || {};
+  const cards = CHARS.map(function (c) {
+    const on = p.charId === c.id;
+    return '<button class="charcard' + (on ? ' sel' : '') + '" data-act="setavatar" data-id="' + c.id + '" style="flex-direction:column;align-items:stretch;gap:4px">' +
+      '<img src="art/face-' + c.id + '.webp" alt="" style="width:100%;height:88px;object-fit:cover;object-position:50% 20%;border-radius:10px">' +
+      '<b style="font-size:13px">' + c.name + '</b>' +
+      '<span class="tiny muted">' + c.role + '</span>' +
+    '</button>';
+  }).join('');
+  showSheet('<h2>بيت المرايا</h2>' +
+    '<p class="small muted">الشكل بيتغيّر من هنا. المستوى والفلوس والبضاعة زي ما هما.</p>' +
+    '<div class="chargrid">' + cards + '</div>' +
+    '<button class="btn ghost sm" data-act="closesheet">اقفل</button>');
+}
+
+// شاشة NPC: العطار — جرعات الدم والـMP والدابة
+function pharmSheet() {
+  const POTS = [
+    { id: 'hp', name: 'جرعة دم', price: 180, desc: 'بترجّع ٤٥٪ من دمك في القتال.' },
+    { id: 'mp', name: 'جرعة MP', price: 220, desc: 'بترجّع ٦٠ نقطة MP للمهارات.' },
+    { id: 'mount', name: 'جرعة دابة', price: 150, desc: 'بترجّع دم الدابة اللي معاك.' }
+  ];
+  const rows = POTS.map(function (p) {
+    const have = p.id === 'mount' ? ((RUN && RUN.mount && RUN.mount.tonics) || 0) : ((S.pots && S.pots[p.id]) || 0);
+    const afford = S.gold >= p.price;
+    return '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<b>' + p.name + '</b>' +
+        '<button class="btn sm ' + (afford ? 'teal' : 'ghost') + '" style="width:auto;min-width:112px" data-act="buyPot" data-pot="' + p.id + '"' + (afford ? '' : ' disabled') + '>' + fmt(p.price) + ' فضة</button>' +
+      '</div>' +
+      '<p class="why" style="margin-top:6px">' + p.desc + ' · معاك ' + fmt(have) + '</p>' +
+    '</div>';
+  }).join('');
+  showSheet('<h2>العطار</h2>' +
+    '<p class="small muted">الجرعات بتتخزن في شنطتك وبتتستخدم في أي وقت.</p>' +
+    '<div class="kv"><span class="muted">دمك</span><b>' + pair(Math.round(W ? W.hp : playerMaxHp()), playerMaxHp()) + '</b></div>' +
+    '<div class="kv"><span class="muted">MP</span><b>' + pair(Math.round(S.mp), playerMpMax()) + '</b></div>' +
+    '<div class="kv"><span class="muted">معاك</span><b>' + fmt(S.gold) + ' فضة</b></div>' +
+    '<div class="spacer"></div>' + rows +
+    '<button class="btn ghost sm" data-act="closesheet">اقفل</button>');
+}
+
+// شاشة NPC: الحداد — السلاح ومعدنه
+function npcSheet(id) {
+  if (id === 'pharm') { pharmSheet(); return; }
+  if (id === 'tailor') { clothSheet(); return; }
+  if (id === 'mirror') { mirrorSheet(); return; }
+  const npc = ((W && W.npcs) || []).filter(function (n) { return n.id === id; })[0] || { name: 'الحداد' };
+  const p = prof();
+  const cur = myTier();
+  const rows = WEAPON_TIERS.map(function (t) {
+    const on = cur.id === t.id;
+    const locked = S.lv < t.need;
+    const afford = S.gold >= t.cost;
+    const label = on ? 'لابس ✓' : locked ? 'مقفول · مستوى ' + arDigits(t.need)
+      : afford ? 'رقّي · ' + fmt(t.cost) + ' فضة' : 'محتاج ' + fmt(t.cost) + ' فضة';
+    return '<div class="card" style="border-color:' + (on ? 'var(--gold)' : 'var(--line)') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<b>' + t.name + '</b>' +
+        '<button class="btn sm ' + (on ? 'teal' : 'ghost') + '" style="width:auto;min-width:118px" data-act="buytier" data-tier="' + t.id + '"' + (on || locked ? ' disabled' : '') + '>' + label + '</button>' +
+      '</div>' +
+      '<p class="why" style="margin-top:6px">الضربة ×' + arDigits(t.mult.toFixed(2)) + ' — المعدن بيغيّر الضرر في القتال.</p>' +
+    '</div>';
+  }).join('');
+  const wlist = ((WEAPONS[(S.profile || {}).origin] || WEAPONS.eu)).map(function (w) {
+    const on = S.profile && S.profile.weaponId === w.id;
+    return '<button class="btn sm ' + (on ? 'teal' : 'ghost') + '" style="width:auto" data-act="setmyweapon" data-id="' + w.id + '">' + w.name + (on ? ' ✓' : '') + '</button>';
+  }).join('');
+  showSheet('<h2>' + npc.name + '</h2>' +
+    '<p class="small muted">السلاح اللي في إيدك ومعدنه. الترقية بتدفع فضة مرة واحدة وبتفضل معاك في الحفظ.</p>' +
+    '<div class="kv"><span class="muted">سلاحك</span><b>' + (p ? p.weapon.name : 'إيدك') + ' · ' + cur.name + '</b></div>' +
+    '<div class="kv"><span class="muted">ضربتك</span><b>' + fmt(playerDmg()) + '</b></div>' +
+    '<div class="kv"><span class="muted">معاك</span><b>' + fmt(S.gold) + ' فضة</b></div>' +
+    '<div class="spacer"></div>' + rows +
+    '<p class="small muted" style="margin-top:12px">تغيير السلاح نفسه</p>' +
+    '<div class="btnrow" style="flex-wrap:wrap">' + wlist + '</div>' +
+    '<button class="btn ghost sm" data-act="closesheet">اقفل</button>');
+}
+
 function savesSheet() {
   const rows = [
     ['الفضة', fmt(S.gold)],
@@ -894,6 +1052,70 @@ function handle(act, d, el) {
     case 'rules': rulesSheet(); break;
     case 'savesheet': savesSheet(); break;
     case 'stash': stashSheet(); break;
+    case 'npctalk': npcSheet((W && W.npcNear && W.npcNear.id) || 'smith'); break;
+    case 'wearitem': {
+      const slot = d.slot === 'cloth' ? 'wornCloth' : 'wornAcc';
+      S[slot] = (S[slot] === d.id) ? null : d.id;
+      persist();
+      toast(S[slot] ? 'لبست ' + ((wornItem(S[slot]) || {}).name || '') : 'خلعت');
+      if (W) { W.maxhp = playerMaxHp(); W.hp = Math.min(W.hp, W.maxhp); }
+      clothSheet();
+      break;
+    }
+    case 'setavatar': {
+      const c = CHARS.filter(function (x) { return x.id === d.id; })[0];
+      if (!c || !S.profile) break;
+      S.profile.charId = c.id; S.profile.origin = c.origin; S.profile.gender = c.gender;
+      const ws = WEAPONS[c.origin] || WEAPONS.eu;
+      if (!ws.filter(function (w) { return w.id === S.profile.weaponId; })[0]) S.profile.weaponId = ws[0].id;
+      persist(); render(); toast('شكلك بقى ' + c.name);
+      mirrorSheet();
+      break;
+    }
+    case 'buyPot': {
+      const prices = { hp: 180, mp: 220, mount: 150 };
+      const pr = prices[d.pot] || 999999;
+      if (S.gold < pr) { toast('مش معاك فضة كفاية'); break; }
+      S.gold -= pr;
+      if (d.pot === 'mount') {
+        if (!RUN || !RUN.mount) { S.gold += pr; toast('مفيش دابة معاك'); break; }
+        RUN.mount.tonics = (RUN.mount.tonics || 0) + 1;
+      } else {
+        if (!S.pots) S.pots = { hp: 0, mp: 0 };
+        S.pots[d.pot] = (S.pots[d.pot] || 0) + 1;
+      }
+      persist(); sfx('ui');
+      toast('اشتريت ' + (d.pot === 'hp' ? 'جرعة دم' : d.pot === 'mp' ? 'جرعة MP' : 'جرعة دابة'));
+      pharmSheet();
+      break;
+    }
+    case 'potuse': {
+      if (!S.pots || !S.pots.hp) { toast('مفيش جرعات'); break; }
+      if (!W || W.hp >= W.maxhp - 1) { toast('دمك كامل'); break; }
+      S.pots.hp -= 1;
+      W.hp = Math.min(W.maxhp, W.hp + Math.round(W.maxhp * 0.45));
+      persist(); sfx('ui'); toast('شربت جرعة دم');
+      break;
+    }
+    case 'buytier': {
+      const t = tierOf(d.tier);
+      if (myTier().id === t.id) break;
+      if (S.lv < t.need) { toast('المستوى لسه قليل — محتاج مستوى ' + arDigits(t.need)); break; }
+      if (S.gold < t.cost) { toast('مش معاك فضة كفاية'); break; }
+      S.gold -= t.cost; S.weaponTier = t.id; persist();
+      sfx('ui'); toast('سلاحك بقى ' + t.name + ' — الضربة ×' + arDigits(t.mult.toFixed(2)));
+      npcSheet((W && W.npcNear && W.npcNear.id) || 'smith');
+      break;
+    }
+    case 'setmyweapon': {
+      if (!S.profile) break;
+      const okw = (WEAPONS[S.profile.origin] || []).filter(function (w) { return w.id === d.id; })[0];
+      if (!okw) break;
+      S.profile.weaponId = okw.id; persist(); render();
+      toast('شيلت ' + okw.name);
+      npcSheet((W && W.npcNear && W.npcNear.id) || 'smith');
+      break;
+    }
     case 'wear': {
       const r = d.role;
       S.worn = (S.worn === r) ? null : r;
@@ -1372,8 +1594,13 @@ function buyPrice() { return isAdam() ? ADAM.buy : BUY_PRICE; }
 function khanCut() { return isAdam() ? ADAM.khan : KHAN_CUT; }
 
 function needXp(lv) { return Math.round(40 * Math.pow(lv, 1.25)); }
-function playerMaxHp() { return isAdam() ? (ADAM.hp + (S.lv - 1) * ADAM.hpPerLv) : (60 + (S.lv - 1) * 16); }
-function playerDmg() { return isAdam() ? (ADAM.dmg + (S.lv - 1) * ADAM.dmgPerLv) : (28 + (typeof wAtk === 'function' ? wAtk() : 0) * 2 + (S.lv - 1) * 3); }
+function maxMp(lv) { const L = Math.max(1, Number(lv) || 1); return 40 + (L - 1) * 6; }
+function playerMpMax() { return maxMp(S && S.lv); }
+function wornItem(id) { return (S.bag || []).filter(function (x) { return x.id === id; })[0] || null; }
+function clothBonus() { const it = wornItem(S.wornCloth); if (!it) return 0; return it.rarity === 'rare' ? 0.14 : it.rarity === 'uncommon' ? 0.08 : 0.04; }
+function accBonus() { const it = wornItem(S.wornAcc); if (!it) return 0; return it.rarity === 'rare' ? 3 : it.rarity === 'uncommon' ? 2 : 1; }
+function playerMaxHp() { const base = isAdam() ? (ADAM.hp + (S.lv - 1) * ADAM.hpPerLv) : (60 + (S.lv - 1) * 16); return Math.round(base * (1 + clothBonus())); }
+function playerDmg() { const base = isAdam() ? (ADAM.dmg + (S.lv - 1) * ADAM.dmgPerLv) : (28 + (typeof wAtk === 'function' ? wAtk() : 0) * 2 + (S.lv - 1) * 3); return Math.round(base * myTier().mult) + accBonus(); }
 function mobKind(lv) {
   if (lv <= 10) return Math.random() < 0.5 ? 'mob-wolf' : 'mob-hyena';
   if (lv <= 20) return Math.random() < 0.65 ? 'bandit' : 'mob-snake';
@@ -1472,7 +1699,7 @@ function buildWorld() {
 }
 
 /* ===== مدينة تتحرك جوّاها ===== */
-const CITY_W = 14, CITY_H = 14;   // مدينة على مقاس الشاشة عشان السور والأبواب يبانوا
+const CITY_W = 22, CITY_H = 22;   // مدينة على مقاس الشاشة عشان السور والأبواب يبانوا
 
 function tinted(key, col) {
   const ck = 'tint_' + key + '_' + col;
@@ -1493,30 +1720,37 @@ function buildCity() {
   const cx = CITY_W / 2, cy = CITY_H / 2;
   const objs = [];
   // أربع مباني على الأربع جهات جنب الأبواب — كل باب بيفتح على حاجة
-  objs.push({ x: cx - 2.6, y: cy - 3.4, type: 'b-stall-red', s: 1.0 });
-  objs.push({ x: cx, y: cy - 3.7, type: 'b-stall-blue', s: 1.0 });
-  objs.push({ x: cx + 2.6, y: cy - 3.4, type: 'b-stall-yellow', s: 1.0 });
-  objs.push({ x: cx + 3.6, y: cy + 0.2, type: 'b-stable', s: 1.0 });
-  objs.push({ x: cx - 3.6, y: cy + 0.2, type: 'b-pharmacy', s: 1.0 });
-  objs.push({ x: cx, y: cy + 3.6, type: 'b-trade', s: 1.0 });
-  objs.push({ x: cx - 3.0, y: cy - 1.6, type: 'b-house1', s: 0.95 });
-  objs.push({ x: cx + 3.0, y: cy - 1.7, type: 'b-house2', s: 0.9 });
-  objs.push({ x: cx - 3.1, y: cy + 2.4, type: 'b-house3', s: 0.9 });
-  objs.push({ x: cx + 3.1, y: cy + 2.5, type: 'b-house2', s: 0.85 });
-  objs.push({ x: cx, y: cy, type: 'b-well', s: 1.0 });
-  objs.push({ x: cx - 1.6, y: cy + 0.6, type: 'p-crates', s: 1.0 });
-  objs.push({ x: cx + 1.5, y: cy + 0.7, type: 'p-jars', s: 1.0 });
-  objs.push({ x: cx - 1.5, y: cy - 1.2, type: 'p-awning', s: 1.0 });
-  objs.push({ x: cx + 1.7, y: cy - 1.3, type: 'p-awning', s: 0.9 });
-  objs.push({ x: cx - 2.2, y: cy + 1.6, type: 'p-palm2', s: 0.9 });
-  objs.push({ x: cx + 2.2, y: cy + 1.7, type: 'p-palm2', s: 0.85 });
-  objs.push({ x: cx - 0.9, y: cy + 1.9, type: 'p-jars', s: 0.8 });
-  objs.push({ x: cx + 0.9, y: cy - 0.8, type: 'p-crates', s: 0.85 });
-  const shop = { x: cx, y: cy - 3.2 };
-  const gate = { x: cx, y: cy + 4.2 };
-  const npcs = [];
+  // تخطيط على شبكة: المسافة بين أي مبنيين ≥ ٤ وحدات (المسقط الجديد ٢٫٣ وحدة عرض)
+  objs.push({ x: cx - 4.0, y: cy - 5.5, type: 'b-stall-red', s: 1.0 });
+  objs.push({ x: cx,       y: cy - 6.0, type: 'b-stall-blue', s: 1.0 });
+  objs.push({ x: cx + 4.0, y: cy - 5.5, type: 'b-stall-yellow', s: 1.0 });
+  objs.push({ x: cx + 6.0, y: cy + 0.5, type: 'b-stable', s: 1.0 });
+  objs.push({ x: cx - 6.0, y: cy + 0.5, type: 'b-pharmacy', s: 1.0 });
+  objs.push({ x: cx,       y: cy + 5.6, type: 'b-trade', s: 1.0 });
+  objs.push({ x: cx - 6.0, y: cy - 2.4, type: 'b-house1', s: 0.95 });
+  objs.push({ x: cx + 6.0, y: cy - 2.4, type: 'b-house2', s: 0.9 });
+  objs.push({ x: cx - 6.2, y: cy + 3.4, type: 'b-house3', s: 0.9 });
+  objs.push({ x: cx + 6.2, y: cy + 3.4, type: 'b-house2', s: 0.85 });
+  objs.push({ x: cx,       y: cy,       type: 'b-well', s: 1.0 });
+  objs.push({ x: cx - 2.4, y: cy + 1.6, type: 'p-crates', s: 1.0 });
+  objs.push({ x: cx + 2.4, y: cy + 1.6, type: 'p-jars', s: 1.0 });
+  objs.push({ x: cx - 2.6, y: cy - 2.2, type: 'p-awning', s: 1.0 });
+  objs.push({ x: cx + 2.6, y: cy - 2.2, type: 'p-awning', s: 0.9 });
+  objs.push({ x: cx - 3.0, y: cy + 3.6, type: 'p-palm2', s: 0.9 });
+  objs.push({ x: cx + 3.0, y: cy + 3.6, type: 'p-palm2', s: 0.85 });
+  objs.push({ x: cx - 1.2, y: cy - 4.2, type: 'p-jars', s: 0.8 });
+  objs.push({ x: cx + 1.2, y: cy - 4.2, type: 'p-crates', s: 0.85 });
+  const shop = { x: cx, y: cy - 5.6 };
+  const gate = { x: cx, y: cy + 6.6 };
   const faces = ['people-1', 'people-2', 'people-3', 'people-4'];
-  const ring = [[-3.4, 1.6], [3.2, 1.2], [-2.2, 4.2], [2.6, 4.0], [0.4, 6.2], [-4.2, -0.6]];
+  // NPCs لهم اسم ومكان وتفاعل — الحداد أول واحد بيتكلم
+  const npcs = [
+    { id: 'smith',  name: 'الحداد',      k: 'people-1', x: cx - 3.2, y: cy - 0.6 },
+    { id: 'pharm',  name: 'العطار',      k: 'people-3', x: cx - 3.2, y: cy + 2.6 },
+    { id: 'tailor', name: 'الخياط',      k: 'people-2', x: cx + 3.6, y: cy + 2.8 },
+    { id: 'mirror', name: 'بيت المرايا', k: 'people-4', x: cx + 3.8, y: cy - 0.4 }
+  ];
+  const ring = [[3.6, -3.6], [-3.6, 3.6], [-3.6, -4.6]];   // كلهم على الأرض الفاضية، مفيش حد جوّه مبنى
   for (let i = 0; i < ring.length; i++) {
     npcs.push({ x: cx + ring[i][0], y: cy + ring[i][1], k: faces[i % 4] });
   }
@@ -1551,11 +1785,13 @@ SCREENS.world = function () {
     '<canvas id="worldcv"></canvas>' +
     '<div class="wbar" id="wbar">' +
       '<div class="wbr"><button class="gearb" data-act="wsettings" aria-label="الإعدادات"><i></i><i></i><i></i></button>' +
-        '<button class="autob" id="autob" data-act="autotog">تلقائي</button></div>' +
+        '<button class="autob" id="autob" data-act="autofight">محارب</button>' +
+        '<button class="autob" id="autot" data-act="autotrade">تاجر</button></div>' +
       '<div class="wbm" id="wgoldbox"><span class="cn"></span><b id="wgold">' + money(S.gold) + '</b></div>' +
       '<div class="wbl">' +
-        '<div class="hprow"><span class="hpnum" id="whpnum">' + fmt(Math.max(0, Math.round(W ? W.hp : playerMaxHp()))) + '/' + fmt(playerMaxHp()) + '</span><div class="hpbar"><i id="whpfill" style="width:' + (W ? Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) : 100) + '%"></i></div></div>' +
-        '<div class="mtrow off" id="wmtrow"><span class="mtlab" id="wmtlab">مفيش حصان</span><div class="mtbar"><i id="wmtfill"></i></div></div>' +
+        '<div class="hprow"><span class="hpnum" id="whpnum"><span id="whpcur">' + fmt(Math.max(0, Math.round(W ? W.hp : playerMaxHp()))) + '</span><span class="sl">/</span><span id="whpmax">' + fmt(playerMaxHp()) + '</span></span><div class="hpbar"><i id="whpfill" style="width:' + (W ? Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) : 100) + '%"></i></div></div>' +
+        '<div class="hprow"><span class="hpnum mpnum" id="wmpnum"><span id="wmpcur">' + fmt(Math.round(S.mp)) + '</span><span class="sl">/</span><span id="wmpmax">' + fmt(playerMpMax()) + '</span></span><div class="hpbar mpbar"><i id="wmpfill" style="width:' + Math.max(0, Math.min(100, (S.mp / playerMpMax()) * 100)) + '%"></i></div></div>' +
+        '<div class="mtrow off" id="wmtrow" style="display:none"><span class="mtlab" id="wmtlab">مفيش حصان</span><div class="mtbar"><i id="wmtfill"></i></div></div>' +
       '</div>' +
     '</div>' +
     '<div class="wzone2" id="wzone2">' + (W && W.mode === 'city' ? 'المدينة' : (biomeAt(W ? W.py : START_Y).name + ' · ' + zoneLabel(biomeAt(W ? W.py : START_Y)))) + '</div>' +
@@ -1573,12 +1809,15 @@ SCREENS.world = function () {
     '<button class="wshop" id="wshop" data-act="market" style="display:none">السوق</button>' +
     '<button class="wshop" id="wstable" data-act="stable" style="display:none;top:170px">الإسطبل</button>' +
     '<button class="wshop" id="wstash" data-act="stash" style="display:none;top:276px">الخزنة</button>' +
+    '<button class="wshop" id="wnpc" data-act="npctalk" style="display:none;top:328px">كلم</button>' +
+    '<button class="potb" id="wpot" data-act="potuse" style="display:none">جرعة دم</button>' +
     '<button class="wshop" id="wkhan" data-act="khan" style="display:none;top:224px">الخان</button>' +
     '<div class="whint" id="whint">اسحب في أي حتة عشان القافلة تمشي</div>' +
     '<div class="wjoy" id="wjoy"><i></i></div>' +
-    '<div class="wfight" id="wfight"><div class="ftop"><b id="fname">قاطع طريق</b><span id="fmeta"></span></div><div class="fbar"><i id="fhp"></i></div>' +
+    '<div class="wfight" id="wfight"><div class="ftop"><b id="fname">قاطع طريق</b><span id="fmeta" class="num"></span></div><div class="fbar"><i id="fhp"></i></div>' +
       '<div class="frow">' +
         '<button class="fbtn" data-act="fight" data-k="atk">هجوم</button>' +
+        '<button class="fbtn sk" id="fskill" data-act="fight" data-k="skill">مهارة</button>' +
         '<button class="fbtn" data-act="fight" data-k="def">دفاع</button>' +
         '<button class="fbtn" data-act="fight" data-k="run">تراجع</button>' +
       '</div></div>' +
@@ -1740,20 +1979,23 @@ AFTER.world = function () {
     return c;
   }
 
+  // جدول المقاسات الموحّد: الشخص = ١ (٦٢ بكسل على الشاشة)
+  // ستاند ١٫٨ · بيت ٣ · نخلة ٣٫٥ · جمل ١٫٣ · عربية ١٫٢ · سور ٦ · بوابة ٥
+  const SZ = { person: 62, stall: 112, house: 186, palm: 217, camel: 81, cart: 74, wall: 372, gate: 310 };
   function propSize(type, s) {
-    if (type === 'b-stable') return [55 * s, 17 * s];
-    if (type === 'b-trade') return [54 * s, 17 * s];
-    if (type === 'b-pharmacy') return [38 * s, 12 * s];
-    if (type === 'b-house1' || type === 'b-house2' || type === 'b-house3') return [35 * s, 11 * s];
-    if (type === 'b-stall-red' || type === 'b-stall-blue' || type === 'b-stall-yellow') return [30 * s, 9 * s];
-    if (type === 'b-well') return [18 * s, 6 * s];
-    if (type === 'p-crates') return [22 * s, 7 * s];
-    if (type === 'p-jars') return [18 * s, 6 * s];
-    if (type === 'p-awning') return [30 * s, 9 * s];
-    if (type === 'p-palm2') return [58 * s, 18 * s];
-    if (type === 'palm') return [86 * s, 26 * s];
-    if (type === 'rock') return [26 * s, 14 * s];
-    if (type === 'ruins') return [64 * s, 26 * s];
+    if (type === 'b-stable') return [SZ.house * s, 40 * s];
+    if (type === 'b-trade') return [SZ.house * s, 40 * s];
+    if (type === 'b-pharmacy') return [SZ.house * s, 40 * s];
+    if (type === 'b-house1' || type === 'b-house2' || type === 'b-house3') return [SZ.house * s, 40 * s];
+    if (type === 'b-stall-red' || type === 'b-stall-blue' || type === 'b-stall-yellow') return [SZ.stall * s, 26 * s];
+    if (type === 'b-well') return [SZ.person * s, 12 * s];
+    if (type === 'p-crates') return [43 * s, 12 * s];
+    if (type === 'p-jars') return [31 * s, 9 * s];
+    if (type === 'p-awning') return [SZ.stall * s, 26 * s];
+    if (type === 'p-palm2') return [SZ.palm * s, 44 * s];
+    if (type === 'palm') return [SZ.palm * s, 44 * s];
+    if (type === 'rock') return [46 * s, 20 * s];
+    if (type === 'ruins') return [155 * s, 44 * s];
     return [46 * s, 22 * s];
   }
 
@@ -1924,8 +2166,10 @@ AFTER.world = function () {
     }
   }
 
-  function autoOn() { return (S.settings && S.settings.auto) || 0; }
-  // اللعب التلقائي: وضع ١ محارب (يقاتل ويمشي) ووضع ٢ تاجر (يتجنب القتال إلا مع الأضعف)
+  function autoFightOn() { return !!(S.settings && S.settings.autoFight); }
+  function autoTradeOn() { return !!(S.settings && S.settings.autoTrade); }
+  function autoOn() { return autoFightOn() || autoTradeOn(); }
+  // تلقائي المحارب (قتال) وتلقائي التاجر (اقتصاد) — زرارين مستقلين وبيشتغلوا مع بعض
   function autoStep() {
     const mode = autoOn();
     if (!mode || !W) { if (W) W.autoDir = null; return; }
@@ -1948,7 +2192,7 @@ AFTER.world = function () {
     }
     if (W.foe && !W.foe.dead) {
       const f = W.foe;
-      const much = f.lv > S.lv + (mode === 1 ? 7 : 2);   // التاجر التلقائي بيهرب بدري
+      const much = f.lv > S.lv + (autoFightOn() ? 7 : 2);   // التاجر التلقائي بيهرب بدري
       const last = W.autoT || 0;
       if (much) { if (W.t - last > 1.3) { W.autoT = W.t; handle('fight', { k: 'run' }); } }
       else if (W.hp < W.maxhp * 0.32) { if (W.t - last > 1.5) { W.autoT = W.t; handle('fight', { k: 'def' }); } }
@@ -1975,8 +2219,13 @@ AFTER.world = function () {
     if (W.hitStop > 0) { W.hitStop -= dt; return; }
     autoStep();
     W.t += dt;
+    // MP بيتجدد ببطء مع الوقت — والجرعات بتسرّعه
+    if (W.skillCd > 0) W.skillCd = Math.max(0, W.skillCd - dt);
+    if (!Number.isFinite(S.mp)) S.mp = playerMpMax();
+    if (S.mp < playerMpMax()) S.mp = Math.min(playerMpMax(), S.mp + dt * 0.9);
     // كاميرا: تقرب في المعركة والجري وتوسّع في الوقوف، وميل خفيف مع الوقت
-    const zt = (W.foe && !W.foe.dead) ? 1.14 : (W.moving ? (W.run ? 1.09 : 1.04) : 0.96);
+    let zt = (W.foe && !W.foe.dead) ? 1.14 : (W.moving ? (W.run ? 1.09 : 1.04) : 0.96);
+    if (W.mode === 'city') zt = Math.min(zt, 0.66);   // المدينة أوسع عشان المباني الكبيرة
     W.zoom = (W.zoom || 1) + (zt - (W.zoom || 1)) * Math.min(1, dt * 2.2);
     W.tilt = 0.010 * Math.sin(W.t * 0.33);
     if (W.shake) W.shake = Math.max(0, W.shake - dt * 26);
@@ -2380,6 +2629,18 @@ AFTER.world = function () {
       if (Math.abs(o.x - W.camx) > 20 || Math.abs(o.y - W.camy) > 22) continue;
       list.push({ k: o.x + o.y, f: function () {
         const sz = propSize(o.type, o.s);
+        // مبنى كبير بيغطي الشخصية: يخفّ شفافية عشان اللاعب يشوف نفسه
+        const isBig = o.type.indexOf('b-') === 0 && sz[0] > 120;
+        if (isBig) {
+          const sc = toScreen(o.x, o.y), hs = toScreen(W.px + 1.9, W.py + 0.5);
+          const wpx = (ART[o.type] && ART[o.type].naturalWidth ? ART[o.type].naturalWidth * (sz[0] / (ART[o.type].naturalHeight || 1)) : sz[0]);
+          if (hs[0] > sc[0] - wpx / 2 && hs[0] < sc[0] + wpx / 2 && hs[1] > sc[1] - sz[0] && hs[1] < sc[1] + 4) {
+            ctx.save(); ctx.globalAlpha = 0.58;
+            sprite(ART[o.type], o.x, o.y, sz[0], sz[1]);
+            ctx.restore();
+            return;
+          }
+        }
         sprite(ART[o.type], o.x, o.y, sz[0], sz[1]);
       } });
     }
@@ -2444,9 +2705,14 @@ AFTER.world = function () {
       ctx.beginPath(); ctx.ellipse(s[0], s[1] - 2, 34, 15, 0, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.ellipse(s[0], s[1] - 1, 21, 9, 0, 0, 7);
       ctx.strokeStyle = 'rgba(255,226,170,.16)'; ctx.lineWidth = 1.2; ctx.stroke();
-      sprite(ART.cart, W.px, W.py, 74, 30);
-      if (RUN && RUN.mount && RUN.mount.hp > 0) {
-        sprite(ART[RUN.mount.art], W.px - 1.5, W.py + 0.9, RUN.mount.id === 'elephant' ? 80 : RUN.mount.id === 'croc' ? 44 : 64, 16);
+      // العربية والجمل والدابة مش صور ثابتة جنب الشخصية:
+      // بظهروا بس في رحلة تاجر (شايلين بضاعة فعلاً)، والدابة بظهور لما تكون في الرحلة
+      const withCart = !!(RUN && RUN.role === 'trader' && W.mode !== 'city');
+      if (withCart) {
+        sprite(ART.cart, W.px, W.py, 74, 30);
+        if (RUN && RUN.mount && RUN.mount.hp > 0) {
+          sprite(ART[RUN.mount.art], W.px - 1.5, W.py + 0.9, RUN.mount.id === 'elephant' ? 80 : RUN.mount.id === 'croc' ? 44 : 64, 16);
+        }
       }
       drawHero();
     } });
@@ -2631,6 +2897,46 @@ AFTER.world = function () {
       const near = W.mode !== 'city' && (W.khans || []).some(function (kh) { return Math.hypot(W.px - kh.x, W.py - kh.y) < 4.2; });
       kb.style.display = near ? 'block' : 'none';
     }
+    const mpn = document.getElementById('wmpnum'), mpf = document.getElementById('wmpfill');
+    const mpc = document.getElementById('wmpcur'), mpm = document.getElementById('wmpmax');
+    if (mpc) { const t2 = fmt(Math.round(S.mp)); if (mpc.textContent !== t2) mpc.textContent = t2; }
+    if (mpm) { const t3 = fmt(playerMpMax()); if (mpm.textContent !== t3) mpm.textContent = t3; }
+    if (mpf) { const w2 = Math.max(0, Math.min(100, (S.mp / playerMpMax()) * 100)) + '%'; if (mpf.style.width !== w2) mpf.style.width = w2; }
+    const fsb = document.getElementById('fskill');
+    if (fsb) {
+      const sk = mySkill();
+      const cd = Math.ceil(W.skillCd || 0);
+      const locked = S.lv < sk.need;
+      const txt = locked ? 'مقفول · مستوى ' + arDigits(sk.need)
+        : cd > 0 ? sk.name + ' · ' + arDigits(cd) + ' ث'
+        : sk.name + ' · ' + fmt(sk.mp) + ' MP';
+      if (fsb.textContent !== txt) fsb.textContent = txt;
+      const cool = cd > 0 || locked || S.mp < sk.mp;
+      if (fsb.classList.contains('cool') !== cool) fsb.classList.toggle('cool', cool);
+    }
+    const potb = document.getElementById('wpot');
+    if (potb) {
+      const n2 = (S.pots && S.pots.hp) || 0;
+      const show = n2 > 0 && W.hp < W.maxhp - 1;
+      const lt2 = 'جرعة دم · ' + fmt(n2);
+      if (potb.textContent !== lt2) potb.textContent = lt2;
+      if (potb.style.display !== (show ? 'block' : 'none')) potb.style.display = show ? 'block' : 'none';
+    }
+    const npb = document.getElementById('wnpc');
+    if (npb) {
+      let near = null, nd = 2.4;
+      if (W.mode === 'city' && W.npcs) {
+        for (let i = 0; i < W.npcs.length; i++) {
+          const n = W.npcs[i];
+          if (!n.id) continue;
+          const dd = Math.hypot(W.px - n.x, W.py - n.y);
+          if (dd < nd) { nd = dd; near = n; }   // الأقرب هو اللي بيتكلم
+        }
+      }
+      W.npcNear = near;
+      if (near) { const lt = 'كلم ' + near.name; if (npb.textContent !== lt) npb.textContent = lt; }
+      if (npb.style.display !== (near ? 'block' : 'none')) npb.style.display = near ? 'block' : 'none';
+    }
     const stz = document.getElementById('wstash');
     if (stz) stz.style.display = (W.mode === 'city') ? 'block' : 'none';
     const stb = document.getElementById('wstable');
@@ -2638,6 +2944,8 @@ AFTER.world = function () {
       const near = W.mode === 'city' && Math.hypot(W.px - (CITY_W / 2 + 3.6), W.py - (CITY_H / 2 + 0.2)) < 3.4;
       stb.style.display = near ? 'block' : 'none';
     }
+    const wh = document.getElementById('whint');
+    if (wh) wh.style.opacity = (W.foe && !W.foe.dead) ? '0' : '1';
     const fb = document.getElementById('wfight');
     if (fb) {
       const on = !!(W.foe && !W.foe.dead);
@@ -2663,7 +2971,9 @@ AFTER.world = function () {
       const hpf = document.getElementById('whpfill');
       if (hpf) hpf.style.width = Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) + '%';
       const hpn = document.getElementById('whpnum');
-      if (hpn) { const t = fmt(Math.max(0, Math.round(W.hp))) + '/' + fmt(W.maxhp); if (hpn.textContent !== t) hpn.textContent = t; }
+      const hpc = document.getElementById('whpcur'), hpm = document.getElementById('whpmax');
+    if (hpc) { const t = fmt(Math.max(0, Math.round(W.hp))); if (hpc.textContent !== t) hpc.textContent = t; }
+    if (hpm) { const t4 = fmt(W.maxhp); if (hpm.textContent !== t4) hpm.textContent = t4; }
       const mt = document.getElementById('wmtrow'), mtf = document.getElementById('wmtfill'), mtl = document.getElementById('wmtlab');
       const mount = RUN && RUN.mount;
       if (mt && mtf) {
@@ -2677,13 +2987,17 @@ AFTER.world = function () {
         if (box) { box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse'); }
       }
     }
-    const ab = document.getElementById('autob');
+    const ab = document.getElementById('autob'), atb = document.getElementById('autot');
+    const af = autoFightOn(), atr = autoTradeOn();
     if (ab) {
-      const n = (S.settings && S.settings.auto) || 0;
-      const lt = n === 0 ? 'تلقائي' : n === 1 ? 'محارب تلقائي' : 'تاجر تلقائي';
+      const lt = af ? 'محارب ✓' : 'محارب';
       if (ab.textContent !== lt) ab.textContent = lt;
-      if (ab.classList.contains('on1') !== (n === 1)) ab.classList.toggle('on1', n === 1);
-      if (ab.classList.contains('on2') !== (n === 2)) ab.classList.toggle('on2', n === 2);
+      if (ab.classList.contains('on1') !== af) ab.classList.toggle('on1', af);
+    }
+    if (atb) {
+      const lt = atr ? 'تاجر ✓' : 'تاجر';
+      if (atb.textContent !== lt) atb.textContent = lt;
+      if (atb.classList.contains('on2') !== atr) atb.classList.toggle('on2', atr);
     }
     const z = document.getElementById('wzone2');
     if (z) {
@@ -3355,7 +3669,7 @@ SCREENS.stable = function () {
     '<h1>الإسطبل</h1>' +
     '<p class="small muted">دابة واحدة معاك في الرحلة. بتاخد ٦٠٪ من الضرب بدالك، ولو وقعت بتهرب وبتكمل على رجلك.</p>' +
     '<div class="card">' + rows + '</div>' +
-    (m ? '<p class="small">معاك دلوقتي: <b>' + m.name + '</b> — صحة ' + fmt(Math.round(m.hp)) + '/' + fmt(m.maxhp) + ' · جرعات ' + fmt(m.tonics || 0) +
+    (m ? '<p class="small">معاك دلوقتي: <b>' + m.name + '</b> — صحة ' + pair(Math.round(m.hp), m.maxhp) + ' · جرعات ' + fmt(m.tonics || 0) +
          ' <button class="btn sm ghost" data-act="strelease">سيبه</button></p>' : '') +
     '</div>';
 };
@@ -3419,10 +3733,10 @@ function endRun(result) {
 let AUTO_CHAIN_T = null;
 function autoNextRun() {
   if (AUTO_CHAIN_T) { clearTimeout(AUTO_CHAIN_T); AUTO_CHAIN_T = null; }
-  if (!S.settings || !S.settings.auto) return;
+  if (!S.settings || !S.settings.autoTrade) return;
   AUTO_CHAIN_T = setTimeout(function () {
     AUTO_CHAIN_T = null;
-    if (SCREEN !== 'result' || !S.settings.auto) return;
+    if (SCREEN !== 'result' || !S.settings.autoTrade) return;
     const road = 'mid';
     RUN = { role: 'trader', roadId: road, qty: Math.min(cartMax(), Math.max(1, Math.floor(S.gold / buyPrice()))), hire: false, charm: false, startHour: 14 + Math.random() * 4 };
     const cost = RUN.qty * buyPrice();
@@ -3681,19 +3995,25 @@ const EXTRA_HANDLERS = {
     else RUN.qty = clamp((RUN.qty || 0) + Number(d.d), 0, max);
     render();
   },
-  autotog: function () {
+  autofight: function () {
     if (!S.settings) return;
-    const n = ((S.settings.auto || 0) + 1) % 3;
-    S.settings.auto = n;
+    S.settings.autoFight = S.settings.autoFight ? 0 : 1;
     persist();
     const b = document.getElementById('autob');
-    if (b) {
-      b.classList.toggle('on1', n === 1);
-      b.classList.toggle('on2', n === 2);
-      b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
-    }
-    toast(n === 0 ? 'اللعب التلقائي مقفول' : n === 1 ? 'تلقائي: محارب — بيقاتل ويكمّل' : 'تلقائي: تاجر — بيتجنب القتال ويسوق للبيع');
-    if (n) sfx('ui');
+    if (b) { b.classList.toggle('on1', !!S.settings.autoFight); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+    toast(S.settings.autoFight ? 'تلقائي المحارب شغال — بيقاتل ويكمّل' : 'تلقائي المحارب اتقفل');
+    if (S.settings.autoFight) sfx('ui');
+    render();
+  },
+  autotrade: function () {
+    if (!S.settings) return;
+    S.settings.autoTrade = S.settings.autoTrade ? 0 : 1;
+    persist();
+    const b = document.getElementById('autot');
+    if (b) { b.classList.toggle('on2', !!S.settings.autoTrade); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); }
+    toast(S.settings.autoTrade ? 'تلقائي التاجر شغال — بيشتري ويسوق ويعيد الرحلات' : 'تلقائي التاجر اتقفل');
+    if (S.settings.autoTrade) { sfx('ui'); if (SCREEN === 'result') autoNextRun(); }
+    render();
   },
   wsettings: function () {
     const p = document.getElementById('wset');
@@ -3844,6 +4164,16 @@ const EXTRA_HANDLERS = {
       // أنيميشن ٠.٩ ثانية والقافلة بتتسمّر مكانها
       W.strike = { t: 0.9, fired: false, dmg: playerDmg(), crit: Math.random() < 0.22 };
       W.lock = 0.9;
+    } else if (k === 'skill') {
+      const sk = mySkill();
+      if (S.lv < sk.need) { toast('المهارة بتتفتح على مستوى ' + arDigits(sk.need)); return; }
+      if ((W.skillCd || 0) > 0) { toast('لسه بتترمّم — ' + arDigits(Math.ceil(W.skillCd)) + ' ث'); return; }
+      if (S.mp < sk.mp) { toast('MP مش كفاية — محتاج ' + fmt(sk.mp)); return; }
+      if (dist > 5) { toast('قرّب من العدو الأول'); return; }
+      S.mp -= sk.mp; W.skillCd = sk.cd;
+      W.strike = { t: 0.9, fired: false, dmg: Math.round(playerDmg() * sk.mult), crit: true };
+      W.lock = 0.9; W.shake = 6;
+      sfx('crit'); toast(sk.name + ' — ' + fmt(sk.mp) + ' MP');
     } else if (k === 'def') {
       W.guard = 1.8; toast('حماية');
     } else if (k === 'run') {
