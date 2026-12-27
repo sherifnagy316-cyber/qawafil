@@ -227,7 +227,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.19';
+const GAME_VERSION = '2.20';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -236,7 +236,7 @@ const SAVE_CODE_PREFIX = 'QAWAFIL1:';
 const DEFAULT_SAVE = {
   v: SAVE_VERSION, gold: 1000000, rep: 0, runs: 0, day: 1, best: 0, cart: 1, lv: 1, xp: 0,
   traderRuns: 0, thiefRuns: 0, hunterRuns: 0, lastRun: null, savedAt: 0, profile: null,
-  bag: [], stock: null,
+  bag: [], stock: null, worn: null,
   settings: { sfx: 1, music: 1, vib: 1, auto: 0 }, storeCrates: 0, storeCap: 30, daily: null
 };
 
@@ -786,9 +786,8 @@ SCREENS.home = function () {
       '<span class="pill">أعلى ربح: <b>' + fmt(S.best) + '</b></span>' +
     '</div>' +
     '<div class="btncol">' +
-      roleCard('trader', '', 'التاجر', 'اشتري بضاعة، اختار طريق، ووصّلها. الربح من فرق السعر، والخسارة من الطريق.', 'معاك ' + fmt(S.gold) + ' فضة') +
-      roleCard('thief', '', 'الحرامي', 'راقب قافلة، اختار لحظة الضربة، واهرب باللي لميته.', 'البضاعة المسروقة بتتبيع بـ ٦٠٪') +
-      roleCard('hunter', '', 'الصياد', 'اتعاقد مع قافلة واحميها. سمّعتك هي رأس مالك.', 'سمعتك: ' + fmt(S.rep)) +
+      '<button class="btn" data-act="tocity">ادخل المدينة</button>' +
+      '<button class="btn ghost" data-act="stash">الخزنة — البس دورك</button>'
     '</div>' +
     '<div class="spacer"></div>' +
     '<div class="btnrow">' +
@@ -815,6 +814,35 @@ function rulesSheet() {
     '<li>تقدمك بيتحفظ على الجهاز لوحده. من ورقة «الحفظ» تقدر تصدّر حفظك كملف أو كود، وتستورده على أي جهاز.</li>' +
     '</ul>' +
     '<button class="btn" data-act="closesheet">تمام</button>');
+}
+
+// الأدوار بقت أيتم في الخزنة الشخصية: بتتلبس وبتتخلع
+const ROLE_ITEMS = [
+  { id: 'trader', name: 'بشت التاجر',   role: 'تاجر',  desc: 'بتشتري بضاعة وتوصلها. الربح من فرق السعر.', ico: '' },
+  { id: 'hunter', name: 'درع الصياد',   role: 'صياد',  desc: 'بتتعاقد على حماية قافلة. سمعتك رأس مالك.', ico: '' },
+  { id: 'thief',  name: 'قناع الحرامي', role: 'حرامي', desc: 'بتوقف قافلة وتاخد بضاعتها وتهرب.', ico: '' }
+];
+
+function stashSheet() {
+  const worn = S.worn || null;
+  const p = prof();
+  const cards = ROLE_ITEMS.map(function (r) {
+    const on = worn === r.id;
+    return '<div class="card" style="border-color:' + (on ? 'var(--gold)' : 'var(--line)') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<b>' + r.name + '</b>' +
+        '<button class="btn sm ' + (on ? 'teal' : 'ghost') + '" style="width:auto;min-width:92px" data-act="wear" data-role="' + r.id + '">' + (on ? 'اتخلع ✓' : 'البس') + '</button>' +
+      '</div>' +
+      '<p class="why" style="margin-top:6px">' + r.role + ' — ' + r.desc + '</p>' +
+    '</div>';
+  }).join('');
+  showSheet('<h2>الخزنة</h2>' +
+    '<p class="small muted">الشخصية هي الأساس. الدور قطعة بتتلبس وتتخلع، ومستوى الشخصية واحد في كل الأحوال.</p>' +
+    '<div class="kv"><span class="muted">الشخصية</span><b>' + (p ? p.char.name : 'لسه مختارتش') + ' · مستوى ' + arDigits(S.lv) + '</b></div>' +
+    '<div class="kv"><span class="muted">لابس دلوقتي</span><b>' + (worn ? (ROLE_ITEMS.filter(function (r) { return r.id === worn; })[0] || {}).name : 'مفيش — طلعة حرة') + '</b></div>' +
+    '<div class="spacer"></div>' + cards +
+    '<p class="tiny muted" style="margin-top:10px">من غير دور: البوابة بتطلّعك تقاتل وتطوّر شخصيتك.</p>' +
+    '<button class="btn ghost sm" data-act="closesheet">اقفل</button>');
 }
 
 function savesSheet() {
@@ -864,6 +892,16 @@ function handle(act, d, el) {
     case 'closesheet': closeSheet(); break;
     case 'rules': rulesSheet(); break;
     case 'savesheet': savesSheet(); break;
+    case 'stash': stashSheet(); break;
+    case 'wear': {
+      const r = d.role;
+      S.worn = (S.worn === r) ? null : r;
+      persist();
+      toast(S.worn ? 'لبست ' + (ROLE_ITEMS.filter(function (x) { return x.id === S.worn; })[0] || {}).role : 'خلعت الدور — طلعة حرة');
+      stashSheet();
+      break;
+    }
+    case 'tocity': { bootIntoCity(); break; }
     case 'export': exportSheet(); break;
     case 'importsheet': importSheet(); break;
     case 'copycode': {
@@ -1531,6 +1569,7 @@ SCREENS.world = function () {
     '</div>' +
     '<button class="wshop" id="wshop" data-act="market" style="display:none">السوق</button>' +
     '<button class="wshop" id="wstable" data-act="stable" style="display:none;top:170px">الإسطبل</button>' +
+    '<button class="wshop" id="wstash" data-act="stash" style="display:none;top:276px">الخزنة</button>' +
     '<button class="wshop" id="wkhan" data-act="khan" style="display:none;top:224px">الخان</button>' +
     '<div class="whint" id="whint">اسحب في أي حتة عشان القافلة تمشي</div>' +
     '<div class="wjoy" id="wjoy"><i></i></div>' +
@@ -2037,8 +2076,11 @@ AFTER.world = function () {
           W.gateLock = 1;
           if (RUN && RUN.role === 'trader' && RUN.crates > 0) { RUN.paused = true; go('sell'); return; }
           if (RUN && RUN.role === 'hunter') { RUN.paused = true; finishHunter(); return; }
-          // من غير دور: البوابة بتطلّعك للعالم تحارب وتطوّر شخصيتك
-          startFree();
+          // الدور الملبوس هو اللي بيحدد اللي بيحصل بره البوابة
+          if (S.worn === 'trader') { go('trader'); return; }
+          if (S.worn === 'hunter') { go('hunterContract'); return; }
+          if (S.worn === 'thief') { go('thiefScout'); return; }
+          startFree();   // من غير دور: قتال وتطوير
           return;
         }
         if (dGate < 4.2) toast('البوابة — اخرج للطريق');
@@ -2582,6 +2624,8 @@ AFTER.world = function () {
       const near = W.mode !== 'city' && (W.khans || []).some(function (kh) { return Math.hypot(W.px - kh.x, W.py - kh.y) < 4.2; });
       kb.style.display = near ? 'block' : 'none';
     }
+    const stz = document.getElementById('wstash');
+    if (stz) stz.style.display = (W.mode === 'city') ? 'block' : 'none';
     const stb = document.getElementById('wstable');
     if (stb) {
       const near = W.mode === 'city' && Math.hypot(W.px - (CITY_W / 2 + 3.6), W.py - (CITY_H / 2 + 0.2)) < 3.4;
