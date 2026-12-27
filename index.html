@@ -224,7 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.16';
+const GAME_VERSION = '2.17';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -1093,6 +1093,7 @@ function scheduleEvents() {
   if (r.ambush >= 1) list.push({ p: Math.round(RUN.total * 0.34), type: 'ambush' });
   if (r.ambush >= 2) list.push({ p: Math.round(RUN.total * 0.62), type: 'ambush' });
   if (r.ambush >= 3) list.push({ p: Math.round(RUN.total * 0.86), type: 'ambush' });
+  list.push({ p: Math.round(RUN.total * 0.22), type: 'thief' });   // كمين الحرامي — بيقف في نص الطريق
   const flavor = ['storm', 'caravan', 'merchant', 'toll'][ri(0, 3)];
   list.push({ p: Math.round(RUN.total * 0.48), type: flavor });
   RUN.events = list.sort(function (a, b) { return a.p - b.p; }).map(function (e) { e.done = false; return e; });
@@ -1284,7 +1285,7 @@ const ART_LIST = ['ground-sand', 'ground-road', 'palm', 'rock', 'ruins', 'tent',
   'b-stable', 'b-pharmacy', 'b-trade', 'b-house1', 'b-house2', 'b-house3',
   'b-stall-red', 'b-stall-blue', 'b-stall-yellow', 'b-well',
   'p-crates', 'p-jars', 'p-awning', 'p-palm2',
-  'mount-horse', 'mount-croc', 'mount-ele', 'khan', 'mob-scorp', 'mob-wolf', 'mob-hyena', 'mob-snake'];
+  'mount-horse', 'mount-croc', 'mount-ele', 'khan', 'mob-scorp', 'mob-wolf', 'mob-hyena', 'mob-snake', 'thief'];
 let ART_READY = false, ART_LEFT = ART_LIST.length, ART_STARTED = false, ART_WAIT = [];
 
 function loadArt(done) {
@@ -2031,8 +2032,15 @@ AFTER.world = function () {
         const e = W.evs[i];
         if (e.done || W.foe || W.ev) continue;
         const yLo = Math.min(py0, W.py) - 2.6, yHi = Math.max(py0, W.py) + 2.6;
+        // الحرامي بيوقفك قريب: لو بعيد عنك ما بيتفعّلش، عشان يبان في الكادر مع القافلة
+        if (e.type === 'thief' && Math.abs(W.py - e.y) > 1.8) continue;
         if (e.y >= yLo && e.y <= yHi && Math.abs(W.px - e.x) < 7) {
           e.done = true;
+          if (e.type === 'thief') {
+            W.ev = buildEvent('thief'); W.ev.kind = 'thief'; W.thiefRef = e; W.thiefAt = { x: e.x, y: e.y };
+            RUN.paused = true;
+            render(); return;
+          }
           if (e.type === 'ambush' && !W.foe) {
             const zb = biomeAt(W.py);
             const mb = mkMob(roadX(W.py - 4.2), W.py - 4.2, Math.max(zb.lo, Math.min(zb.hi, S.lv + 1)));
@@ -2180,7 +2188,8 @@ AFTER.world = function () {
     } else {
       // الكاميرا بتتبع البطل على نفس حدوده بالظبط: أي فرق ثابت بينهم بيطلّع البطل بره الشاشة
       W.camx = clamp(W.px, 3.5, MAP_W - 3.5);
-      W.camy = clamp(W.py, END_Y, START_Y);
+      // وانت واقف قدام الحرامي الكاميرا تتقدّم شوية عشان هو والقافلة يبانوا مع بعض
+      W.camy = clamp(W.py - (W.ev && W.ev.kind === 'thief' ? 1.6 : 0), END_Y, START_Y);
     }
   }
 
@@ -2308,11 +2317,22 @@ AFTER.world = function () {
       if (e.done) continue;
       if (Math.abs(e.x - W.camx) > 22 || Math.abs(e.y - W.camy) > 24) continue;
       list.push({ k: e.x + e.y, f: function () {
+        if (e.type === 'thief') {
+          sprite(ART.thief, e.x, e.y, 92, 30);
+          ctx.fillStyle = 'rgba(190,70,50,.9)';
+          const s = toScreen(e.x, e.y);
+          ctx.beginPath(); ctx.arc(s[0] + 16, s[1] - 96, 3.4, 0, Math.PI * 2); ctx.fill();
+          return;
+        }
         sprite(ART.tent, e.x, e.y, 52, 24);
         ctx.fillStyle = 'rgba(190,70,50,.85)';
         const s = toScreen(e.x, e.y);
         ctx.beginPath(); ctx.arc(s[0] + 16, s[1] - 34, 3, 0, Math.PI * 2); ctx.fill();
       } });
+    }
+    if (W.thiefAt) {
+      const tA = W.thiefAt;
+      list.push({ k: tA.x + tA.y, f: function () { sprite(ART.thief, tA.x, tA.y, 92, 30); } });
     }
     if (W.mode !== 'city' && W.khans) {
       for (let i = 0; i < W.khans.length; i++) {
@@ -2972,6 +2992,7 @@ AFTER.world = function () {
 
 function buildEvent(type) {
   if (type === 'ambush') return ambushEvent();
+  if (type === 'thief') return thiefEvent();
   if (type === 'storm') return stormEvent();
   if (type === 'caravan') return caravanEvent();
   if (type === 'merchant') return merchantEvent();
@@ -3114,6 +3135,44 @@ function merchantEvent() {
       } },
     { label: 'كمّل', hint: '', fn: function () { return { text: 'كمّلت من غير ما تبص ورا.', loss: 0 }; } }
   ] };
+}
+
+// كمين الحرامي: راجل مسلّح واقف في نص الطريق، بيوقف القافلة وبيطلب بضاعة
+function thiefEvent() {
+  const ev = { title: 'كمين الحرامي', text: '', opts: [], result: null, kind: 'thief' };
+  if (isAdam()) {
+    ev.text = 'راجل بلبس غامق واقف في نص الطريق وسيفه في إيده. بص على العصا اللي في إيدك، وبص على القافلة، ووسّع الطريق.';
+    ev.opts = [
+      { label: 'عدّي', hint: 'محدش بيوقفك', fn: function () {
+          return { text: 'عدّيت من جنبه. الحرامي ما اتكلمش، ولا حتى بص في عينك.', loss: 0 };
+        } }
+    ];
+    return ev;
+  }
+  ev.text = 'راجل بلبس غامق واقف في نص الطريق وسيفه في إيده. «سيب صندوقين وعدّي، أو لف وارجع منين ما جيت».';
+  ev.opts = [
+    { label: 'ادفع صندوقين', hint: 'بتعدّي على طول', fn: function () {
+        const n = loseCrates(2, 'الحرامي خد الصندوقين على الطريق');
+        return { text: 'نزّلت ' + crates(2) + ' على الأرض وعدّيت.' + (n ? ' الحرامي شالهم ومشي.' : ' مفيش حاجة نزلت أصلاً.'), loss: n };
+      } },
+    { label: 'قاتله', hint: 'سلاحك: ' + wName(), fn: function () {
+        if (Math.random() < clamp(0.45 + wAtk() * 0.06, 0.3, 0.88)) {
+          RUN.bonus = (RUN.bonus || 0) + 150;
+          return { text: 'ضربته بال' + wName() + ' قبل ما يرفع سيفه. وقع، ولقيت في جيبه 150 فضة. القافلة عدّت سليمة.', loss: 0 };
+        }
+        const n = loseCrates(2, 'الحرامي ضرب العربية وانت بتقاتله');
+        return { text: 'سيفه طلع أسرع منك. لف حواليك وضرب العربية.' + (n ? ' ضاع ' + crates(n) + '.' : ''), loss: n };
+      } },
+    { label: 'اجري بالعربية', hint: RUN.hire ? 'الصياد بيغطيك' : 'لوحدك، وممكن يلحقك', fn: function () {
+        if (RUN.hire) {
+          const n = Math.random() < 0.18 ? loseCrates(1, 'الحرامي لحق صندوق وانت بتجري') : 0;
+          return { text: 'جريت والقافلة وراك، والصياد وقف في وشه.' + (n ? ' بس صندوق وقع في الجري.' : ' الحرامي ما لحقش حاجة.'), loss: n };
+        }
+        const n = Math.random() < 0.45 ? loseCrates(2, 'الحرامي لحق العربية وانت بتجري') : 0;
+        return { text: 'جريت بالعربية في الزحمة.' + (n ? ' الحرامي لحقك وضرب العربية — ضاع ' + crates(n) + '.' : ' الحرامي فضل واقف مكانه.'), loss: n };
+      } }
+  ];
+  return ev;
 }
 
 function tollEvent() {
@@ -3647,7 +3706,13 @@ const EXTRA_HANDLERS = {
     W.ev.result = o.fn() || { text: 'حصل اللي حصل.' };
     render();
   },
-  wresume: function () { if (W) W.ev = null; RUN.paused = false; render(); },
+  wresume: function () {
+    if (W) {
+      if (W.thiefRef) { W.thiefRef.done = true; W.thiefRef = null; }
+      W.thiefAt = null; W.ev = null;
+    }
+    RUN.paused = false; render();
+  },
   market: function () { sfx('market'); RUN.paused = true; go('market'); },
   mtab: function (d) { S.marketTab = d.t; render(); },
   mclose: function () { if (W) { RUN.paused = false; go('road'); } else go('home'); },
