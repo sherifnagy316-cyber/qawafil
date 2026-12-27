@@ -224,7 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.15';
+const GAME_VERSION = '2.16';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -2178,8 +2178,9 @@ AFTER.world = function () {
     if (W.mode === 'city') {
       W.camx = W.px; W.camy = W.py;      // شكل المدينة متجمّد: الكاميرا بتتبع زي ما هي
     } else {
-      W.camx = clamp(W.px, 8, MAP_W - 8);   // على الطريق: الكاميرا مش بتطلع بره الخريطة
-      W.camy = clamp(W.py, END_Y + 6, START_Y - 6);
+      // الكاميرا بتتبع البطل على نفس حدوده بالظبط: أي فرق ثابت بينهم بيطلّع البطل بره الشاشة
+      W.camx = clamp(W.px, 3.5, MAP_W - 3.5);
+      W.camy = clamp(W.py, END_Y, START_Y);
     }
   }
 
