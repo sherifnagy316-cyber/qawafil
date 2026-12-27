@@ -224,7 +224,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.14';
+const GAME_VERSION = '2.15';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -285,6 +285,7 @@ function makeStock() {
 /* ---------- الشخصيات والأسلحة ---------- */
 
 const CHARS = [
+  { id:'adam',       origin:'adam', gender:'m', name:'آدم',    role:'الأب الروحي',  line:'الطريق بيمشي على خطوتي، ومحدش بيوقفني.' },
   { id:'eu-male',    origin:'eu', gender:'m', name:'يعقوب',   role:'تاجر بيزنطي',   line:'قماش ونحاس. بيساوم قبل ما يرفع إيده.' },
   { id:'eu-male-2',  origin:'eu', gender:'m', name:'حمزة',  role:'حرس شاب',       line:'لسه صغير، بس أول واحد بيتقدم.' },
   { id:'eu-male-3',  origin:'eu', gender:'m', name:'خالد',  role:'مقاتل تقيل',    line:'مشي كتير، وشايل تقل أكتر.' },
@@ -313,6 +314,9 @@ const WEAPONS = {
     { id:'twohand',      name:'سيف بيدين',  ico:'', atk:4, def:0, tag:'heavy',  note:'أقوى ضربة، من غير دفاع' },
     { id:'crossbow',     name:'قوس نشّاب',  ico:'', atk:3, def:0, tag:'range',  note:'بتضرب قبل ما يوصلوا' }
   ],
+  adam: [
+    { id:'adam-staff', name:'عصاية الطريق', ico:'', atk:4, def:4, tag:'heavy', note:'عصاية ٢.٢ متر — أعلى قوة وأعلى دفاع' }
+  ],
   cn: [
     { id:'polearm',  name:'سيف عريض',            ico:'', atk:4, def:0, tag:'heavy', note:'شفرة طويلة، ضربة واحدة كفاية' },
     { id:'bow',      name:'قوس وسهام',      ico:'', atk:3, def:0, tag:'range', note:'بتضرب من بعيد قبل ما يبدأ الكمين' },
@@ -324,7 +328,8 @@ const WEAPONS = {
 const ORIGINS = {
   eu: { name:'أوروبا', sub:'البحر المتوسط وبيزنطة', ico:'' },
   cn: { name:'الصين',  sub:'طريق الحرير الشرقي',     ico:'' },
-  af: { name:'إفريقيا', sub:'طريق القوافل الصحراوي', ico:'' }
+  af: { name:'إفريقيا', sub:'طريق القوافل الصحراوي', ico:'' },
+  adam: { name:'آدم', sub:'الأب الروحي', ico:'' }
 };
 
 
@@ -685,6 +690,17 @@ SCREENS.genderPick = function () {
     '</div>';
 };
 
+function adamCard() {
+  const a = CHARS.filter(function (c) { return c.id === 'adam'; })[0];
+  if (!a) return '';
+  return '<button class="charcard' + (NEWP.charId === 'adam' ? ' sel' : '') + '" data-act="setchar" data-id="adam" ' +
+    'style="border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;margin-top:10px">' +
+    '<img src="art/char-adam.webp" alt="آدم" style="height:104px;width:76px;object-fit:cover;object-position:50% 12%">' +
+    '<span style="flex:1"><b style="color:var(--gold)">' + a.name + ' · ' + a.role + '</b>' +
+    '<span class="tiny muted" style="display:block">متاح من أول اللعبة — مبيتهزمش ومبيخسرش حاجة</span>' +
+    '<span class="tiny muted" style="display:block;margin-top:4px">' + a.line + '</span></span></button>';
+}
+
 SCREENS.charPick = function () {
   const list = CHARS.filter(function (c) { return c.origin === NEWP.origin && c.gender === NEWP.gender; });
   return '<div class="screen">' + topbar() +
@@ -697,6 +713,7 @@ SCREENS.charPick = function () {
           '<span class="tiny muted" style="display:block;margin-top:4px">' + c.line + '</span></span></button>';
       }).join('') +
     '</div>' +
+    adamCard() +
     '<div class="spacer"></div>' +
     '<button class="btn ghost sm" data-act="backgender">رجوع</button>' +
     '</div>';
@@ -883,7 +900,13 @@ function handle(act, d, el) {
     }
     case 'setorigin': { NEWP = { origin: d.origin }; go('genderPick'); break; }
     case 'setgender': { NEWP.gender = d.gender; NEWP.charId = null; NEWP.weaponId = null; go('charPick'); break; }
-    case 'setchar': { NEWP.charId = d.id; go('weaponPick'); break; }
+    case 'setchar': {
+      NEWP.charId = d.id;
+      const _c = CHARS.filter(function (x) { return x.id === d.id; })[0];
+      if (_c && _c.origin === 'adam') { NEWP.origin = 'adam'; NEWP.gender = 'm'; NEWP.weaponId = 'adam-staff'; }
+      go('weaponPick');
+      break;
+    }
     case 'setweapon': { NEWP.weaponId = d.id; render(); break; }
     case 'savedchar': {
       if (!NEWP.charId || !NEWP.weaponId) { toast('اختار شخصية وسلاح'); break; }
@@ -967,15 +990,15 @@ SCREENS.store = function () {
   const have = S.storeCrates || 0;
   const cap = storeCap();
   return '<div class="screen">' + topbar() +
-    '<div><h2>المخزن</h2><p class="small muted">مخزن البيت بيفضل معاك بين الرحلات. العربية بتشيل لحد ' + CART_MAX + ' صندوق، والمخزن بيكبر معاك — كل توسيع +١٠ صناديق.</p></div>' +
+    '<div><h2>المخزن</h2><p class="small muted">مخزن البيت بيفضل معاك بين الرحلات. العربية بتشيل لحد ' + cartMax() + ' صندوق، والمخزن بيكبر معاك — كل توسيع +١٠ صناديق.</p></div>' +
     '<div class="card">' +
       '<div class="kv"><span class="muted">في المخزن</span><b>\u2066' + have + ' / ' + cap + '\u2069 صندوق</b></div>' +
-      '<div class="kv"><span class="muted">سعر الصندوق</span><b>' + BUY_PRICE + ' فضة</b></div>' +
+      '<div class="kv"><span class="muted">سعر الصندوق</span><b>' + buyPrice() + ' فضة</b></div>' +
     '</div>' +
     '<div class="btnrow">' +
-      '<button class="btn sm" data-act="storebuy" data-n="1"' + (S.gold < BUY_PRICE || have >= cap ? ' disabled' : '') + '>اشتري ١</button>' +
-      '<button class="btn sm" data-act="storebuy" data-n="5"' + (S.gold < BUY_PRICE * 5 || have >= cap ? ' disabled' : '') + '>اشتري ٥</button>' +
-      '<button class="btn sm ghost" data-act="storebuy" data-n="max"' + (S.gold < BUY_PRICE || have >= cap ? ' disabled' : '') + '>املأه</button>' +
+      '<button class="btn sm" data-act="storebuy" data-n="1"' + (S.gold < buyPrice() || have >= cap ? ' disabled' : '') + '>اشتري ١</button>' +
+      '<button class="btn sm" data-act="storebuy" data-n="5"' + (S.gold < buyPrice() * 5 || have >= cap ? ' disabled' : '') + '>اشتري ٥</button>' +
+      '<button class="btn sm ghost" data-act="storebuy" data-n="max"' + (S.gold < buyPrice() || have >= cap ? ' disabled' : '') + '>املأه</button>' +
     '</div>' +
     '<div class="card">' +
       '<div style="display:flex;align-items:center;gap:12px">' +
@@ -989,15 +1012,15 @@ SCREENS.store = function () {
 };
 
 SCREENS.trader = function () {
-  const maxQty = clamp(Math.floor(S.gold / BUY_PRICE), 0, 20);
+  const maxQty = clamp(Math.floor(S.gold / buyPrice()), 0, cartMax());
   const qty = clamp(RUN.qty == null ? Math.min(5, maxQty) : RUN.qty, 0, maxQty);
   RUN.qty = qty;
   const road = RUN.roadId || 'mid';
-  const cost = qty * BUY_PRICE + (RUN.hire ? HUNTER_FEE : 0) + (RUN.charm ? CHARM_PRICE : 0);
+  const cost = qty * buyPrice() + (RUN.hire ? HUNTER_FEE : 0) + (RUN.charm ? CHARM_PRICE : 0);
   const canGo = qty > 0 && cost <= S.gold;
 
   const roadCards = ROADS.map(function (r) {
-    const sale = Math.round(BUY_PRICE * r.mult);
+    const sale = Math.round(buyPrice() * r.mult);
     return '<button class="card' + (road === r.id ? ' sel' : '') + '" data-act="road" data-road="' + r.id + '" style="text-align:right;font:inherit;color:inherit">' +
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
         '<b>' + r.emoji + ' ' + r.name + '</b>' +
@@ -1010,7 +1033,7 @@ SCREENS.trader = function () {
 
   return '<div class="screen">' +
     topbar() +
-    '<div><h2>سوق الخان</h2><p class="small muted">اشتري بضاعة، اختار طريقك، ووصلها. سعر الشراء ' + BUY_PRICE + ' للصندوق.</p></div>' +
+    '<div><h2>سوق الخان</h2><p class="small muted">اشتري بضاعة، اختار طريقك، ووصلها. سعر الشراء ' + buyPrice() + ' للصندوق.</p></div>' +
     '<div class="qty">' +
       '<button data-act="qty" data-d="1" aria-label="زيادة">+</button>' +
       '<div class="center"><div class="n">' + qty + '</div><div class="tiny muted">صندوق</div></div>' +
@@ -1023,7 +1046,7 @@ SCREENS.trader = function () {
     '<div class="card">' +
       '<div style="display:flex;align-items:center;gap:12px">' +
         '<div style="flex:1"><h3>من المخزن</h3><p class="why">معاك ' + crates(S.storeCrates || 0) + ' في مخزن البيت — تحمّلهم العربية ببلاش.</p></div>' +
-        '<button class="btn sm ghost" style="width:auto;min-width:96px" data-act="loadstore"' + ((S.storeCrates || 0) < 1 || qty >= CART_MAX ? ' disabled' : '') + '>حمّل</button>' +
+        '<button class="btn sm ghost" style="width:auto;min-width:96px" data-act="loadstore"' + ((S.storeCrates || 0) < 1 || qty >= cartMax() ? ' disabled' : '') + '>حمّل</button>' +
       '</div>' +
     '</div>' +
     '<div class="card' + (RUN.hire ? ' sel' : '') + '">' +
@@ -1050,7 +1073,7 @@ SCREENS.trader = function () {
 function startTrader() {
   const road = ROADS.filter(function (r) { return r.id === (RUN.roadId || 'mid'); })[0];
   const qty = RUN.qty;
-  const spent = qty * BUY_PRICE + (RUN.hire ? HUNTER_FEE : 0) + (RUN.charm ? CHARM_PRICE : 0);
+  const spent = qty * buyPrice() + (RUN.hire ? HUNTER_FEE : 0) + (RUN.charm ? CHARM_PRICE : 0);
   if (spent > S.gold || qty < 1) { toast('مش معاك فلوس كفاية'); return; }
   const hire = !!RUN.hire, charm = !!RUN.charm;
   S.gold -= spent;
@@ -1249,6 +1272,7 @@ const ART_LIST = ['ground-sand', 'ground-road', 'palm', 'rock', 'ruins', 'tent',
   'hero-0', 'hero-1', 'hero-2', 'hero-3', 'hero-4', 'hero-5',
   'hero-cn-0', 'hero-cn-1', 'hero-cn-2', 'hero-cn-3', 'hero-cn-4', 'hero-cn-5',
   'hero-af-0', 'hero-af-1', 'hero-af-2', 'hero-af-3', 'hero-af-4', 'hero-af-5',
+  'hero-adam-0', 'hero-adam-1', 'hero-adam-2', 'hero-adam-3', 'hero-adam-4', 'hero-adam-5',
   'far-dunes',
   'b-stable', 'b-pharmacy', 'b-trade', 'b-house1', 'b-house2', 'b-house3',
   'b-stall-red', 'b-stall-blue', 'b-stall-yellow', 'b-well',
@@ -1284,9 +1308,16 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden && WORLD_CTL) WORLD_CTL.dropInput();
 });
 
+/* آدم — الأب الروحي: قوي من أول اللعبة، ومبيتهزمش ومبيخسرش حاجة */
+const ADAM = { hp:2400, hpPerLv:150, dmg:420, dmgPerLv:24, spd:1.6, cart:40, buy:70, khan:1.0, xpMul:0.5 };
+function isAdam() { try { return !!(S && S.profile && S.profile.charId === 'adam'); } catch (e) { return false; } }
+function cartMax() { return isAdam() ? ADAM.cart : CART_MAX; }
+function buyPrice() { return isAdam() ? ADAM.buy : BUY_PRICE; }
+function khanCut() { return isAdam() ? ADAM.khan : KHAN_CUT; }
+
 function needXp(lv) { return Math.round(40 * Math.pow(lv, 1.25)); }
-function playerMaxHp() { return 60 + (S.lv - 1) * 16; }
-function playerDmg() { return 28 + (typeof wAtk === 'function' ? wAtk() : 0) * 2 + (S.lv - 1) * 3; }
+function playerMaxHp() { return isAdam() ? (ADAM.hp + (S.lv - 1) * ADAM.hpPerLv) : (60 + (S.lv - 1) * 16); }
+function playerDmg() { return isAdam() ? (ADAM.dmg + (S.lv - 1) * ADAM.dmgPerLv) : (28 + (typeof wAtk === 'function' ? wAtk() : 0) * 2 + (S.lv - 1) * 3); }
 function mobKind(lv) {
   if (lv <= 10) return Math.random() < 0.5 ? 'mob-wolf' : 'mob-hyena';
   if (lv <= 20) return Math.random() < 0.65 ? 'bandit' : 'mob-snake';
@@ -1914,7 +1945,7 @@ AFTER.world = function () {
         // وانت في معركة السرعة بتتحدد: تقدر تبعد بشق الأنفس بس مش تسبقه بفرق كبير
         const engaged = W.foe && !W.foe.dead;
         const mspd = (RUN.mount && RUN.mount.hp > 0) ? RUN.mount.spd : 1;
-        const base = Math.min((run ? RUN_SPD : WALK_SPD) * mspd, engaged ? 11 * mspd : 1e9);
+        const base = Math.min((run ? RUN_SPD : WALK_SPD) * mspd * (isAdam() ? ADAM.spd : 1), engaged ? 11 * mspd : 1e9);
         // وزن: تسارع بسيط بدل ما تبقى خطية
         W.spd = (W.spd || 0) + (base - (W.spd || 0)) * Math.min(1, dt * 9);
         const sp = W.spd * off * dt;
@@ -2061,6 +2092,10 @@ AFTER.world = function () {
           } else if (f.cd <= 0) {
             f.cd = 1.5; f.strikeT = 0.45;
             if (W.guard > 0) { W.nums.push({ x: W.px, y: W.py, v: 'صدّ', col: '#9fd8b0', t: 1.2, big: false }); }
+            else if (isAdam()) {
+              // آدم مبيتهزمش: الضربة بتتحول لصدّة، مفيش نزول صحة ومفيش كسر عربية
+              W.nums.push({ x: W.px, y: W.py, v: 'صدّة', col: '#9fd8b0', t: 1.2, big: false });
+            }
             else {
               let dmg = Math.max(3, f.dmg - Math.floor((S.lv - 1) * 0.8));
               // الدابة بتستحمل ٦٠٪ من الضرب لحد ما تقع
@@ -2118,7 +2153,7 @@ AFTER.world = function () {
               const drop = rollDrop();
               S.bag.push(drop);
               const gain = t2.xp || 15;
-              S.xp += gain;
+              S.xp += Math.round(gain * (isAdam() ? ADAM.xpMul : 1));
               dailyAdd('kills', 1);
               let ups = 0;
               while (S.xp >= needXp(S.lv)) { S.xp -= needXp(S.lv); S.lv++; ups++; }
@@ -2145,7 +2180,8 @@ AFTER.world = function () {
   const HERO_ANIM = {
     eu: { bob: 1.7, lean: 0.028, lunge: 7, breath: 0.9 },
     cn: { bob: 1.2, lean: 0.020, lunge: 8, breath: 0.7 },
-    af: { bob: 2.5, lean: 0.050, lunge: 6, breath: 1.2 }
+    af: { bob: 2.5, lean: 0.050, lunge: 6, breath: 1.2 },
+    adam: { bob: 1.4, lean: 0.022, lunge: 9, breath: 0.8 }
   };
   function heroOrigin() {
     try { return (S.profile && S.profile.origin) || 'eu'; } catch (e) { return 'eu'; }
@@ -2163,7 +2199,7 @@ AFTER.world = function () {
     const img = heroArt(fr);
     if (!img || !img.complete || !img.naturalWidth) return;
     const s = toScreen(W.px + 1.9, W.py + 0.5);
-    const hpx = 62;
+    const hpx = (org === 'adam') ? 72 : 62;   // آدم أطول من الكل — بيبان في العالم
     const w = img.naturalWidth * (hpx / img.naturalHeight);
     const bob = moving ? Math.abs(Math.sin(W.walk * 1.15)) * P.bob : Math.sin(W.t * 1.9) * P.breath;
     const faceLeft = (W.lastX !== undefined && W.lastX < -0.18);
@@ -2965,6 +3001,7 @@ function openEvent(type) {
 }
 
 function loseCrates(n, reason) {
+  if (isAdam()) n = 0;
   n = clamp(n, 0, RUN.crates);
   RUN.crates -= n;
   RUN.lost += n;
@@ -3144,7 +3181,7 @@ SCREENS.sheet = function () {
     '<div class="card" style="display:flex;gap:12px;align-items:center">' +
       '<img src="art/char-' + (p.charId || 'eu-male') + '.webp" alt="" style="height:104px;width:76px;object-fit:cover;object-position:50% 12%;border-radius:10px">' +
       '<div style="flex:1"><b style="font-size:17px">' + (ch ? ch.name : 'التاجر') + '</b>' +
-      '<div class="small muted">' + (p.origin === 'cn' ? 'الصين' : p.origin === 'af' ? 'إفريقيا' : 'الشام') + ' · ' + (wk ? wk.name : 'سلاح') + '</div>' +
+      '<div class="small muted">' + (p.origin === 'adam' ? 'الأب الروحي' : p.origin === 'cn' ? 'الصين' : p.origin === 'af' ? 'إفريقيا' : 'الشام') + ' · ' + (wk ? wk.name : 'سلاح') + '</div>' +
       '<div class="small">المستوى <b>' + S.lv + '</b></div>' +
       '<div class="bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div>' +
       '<div class="tiny muted">\u2066' + S.xp + ' / ' + need + '\u2069 خبرة</div></div>' +
@@ -3185,8 +3222,8 @@ SCREENS.stable = function () {
 
 SCREENS.khan = function () {
   const kh = RUN.khan || { name: 'الخان' };
-  if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
-  const kp = Math.round(RUN.price * KHAN_CUT);
+  if (!RUN.price) RUN.price = Math.round(buyPrice() * RUN.road.mult * rnd(0.9, 1.15));
+  const kp = Math.round(RUN.price * khanCut());
   const revenue = RUN.crates * kp;
   const net = revenue - RUN.spent;
   return '<div class="screen">' + topbar() +
@@ -3205,7 +3242,7 @@ SCREENS.khan = function () {
 };
 
 SCREENS.sell = function () {
-  if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
+  if (!RUN.price) RUN.price = Math.round(buyPrice() * RUN.road.mult * rnd(0.9, 1.15));
   const revenue = RUN.crates * RUN.price;
   const net = revenue - RUN.spent;
   return '<div class="screen">' + topbar() +
@@ -3247,8 +3284,8 @@ function autoNextRun() {
     AUTO_CHAIN_T = null;
     if (SCREEN !== 'result' || !S.settings.auto) return;
     const road = 'mid';
-    RUN = { role: 'trader', roadId: road, qty: Math.min(CART_MAX, Math.max(1, Math.floor(S.gold / BUY_PRICE))), hire: false, charm: false, startHour: 14 + Math.random() * 4 };
-    const cost = RUN.qty * BUY_PRICE;
+    RUN = { role: 'trader', roadId: road, qty: Math.min(cartMax(), Math.max(1, Math.floor(S.gold / buyPrice()))), hire: false, charm: false, startHour: 14 + Math.random() * 4 };
+    const cost = RUN.qty * buyPrice();
     if (RUN.qty < 1 || cost > S.gold) { toast('التلقائي وقف: مش معاك فلوس كفاية'); go('home'); return; }
     toast('التلقائي: رحلة جديدة بـ' + crates(RUN.qty));
     startTrader();
@@ -3371,8 +3408,8 @@ function paintEscape() {
 }
 
 function caught() {
-  const lost = Math.round(RUN.loot / 2);
-  const fine = Math.min(50, S.gold);
+  const lost = isAdam() ? 0 : Math.round(RUN.loot / 2);
+  const fine = isAdam() ? 0 : Math.min(50, S.gold);
   S.gold -= fine;
   RUN.result = {
     role: 'thief', net: -fine,
@@ -3473,7 +3510,7 @@ const EXTRA_HANDLERS = {
   home: function () { RUN = null; W = null; go('home'); },
   again: function (d) { RUN = { role: d.role, gold: S.gold }; W = null; handle('pickrole', { role: d.role }); },
   qty: function (d) {
-    const max = clamp(Math.floor(S.gold / BUY_PRICE), 0, 20);
+    const max = clamp(Math.floor(S.gold / buyPrice()), 0, cartMax());
     if (d.d === 'max') RUN.qty = max;
     else if (d.d === '0') RUN.qty = 0;
     else RUN.qty = clamp((RUN.qty || 0) + Number(d.d), 0, max);
@@ -3547,9 +3584,9 @@ const EXTRA_HANDLERS = {
   },
   khansell: function () {
     if (RUN && RUN.crates > 0) dailyAdd('crates', RUN.crates);
-    if (!RUN.price) RUN.price = Math.round(BUY_PRICE * RUN.road.mult * rnd(0.9, 1.15));
+    if (!RUN.price) RUN.price = Math.round(buyPrice() * RUN.road.mult * rnd(0.9, 1.15));
     const nyMul = nyOn() ? 2 : 1;
-    const kp = Math.round(RUN.price * KHAN_CUT) * nyMul;
+    const kp = Math.round(RUN.price * khanCut()) * nyMul;
     const revenue = RUN.crates * kp;
     S.gold += revenue;
     RUN.result = {
@@ -3672,9 +3709,9 @@ const EXTRA_HANDLERS = {
   },
   storebuy: function (d) {
     let n = d.n === 'max' ? storeCap() - (S.storeCrates || 0) : Number(d.n) || 1;
-    n = Math.min(n, storeCap() - (S.storeCrates || 0), Math.floor(S.gold / BUY_PRICE));
+    n = Math.min(n, storeCap() - (S.storeCrates || 0), Math.floor(S.gold / buyPrice()));
     if (n <= 0) return;
-    S.gold -= n * BUY_PRICE;
+    S.gold -= n * buyPrice();
     S.storeCrates = (S.storeCrates || 0) + n;
     persist(); sfx('coin');
     toast('اشتريت ' + n + ' صندوق للمخزن');
@@ -3683,7 +3720,7 @@ const EXTRA_HANDLERS = {
   loadstore: function () {
     const have = S.storeCrates || 0;
     if (!RUN || have < 1) return;
-    const room = Math.max(0, CART_MAX - (RUN.qty || 0));
+    const room = Math.max(0, cartMax() - (RUN.qty || 0));
     const n = Math.min(have, room, 10);
     if (n <= 0) return;
     S.storeCrates = have - n;
