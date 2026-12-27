@@ -184,10 +184,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hprow{display:flex;align-items:center;gap:6px;width:100%}
 .hpbar{position:relative;flex:1;height:15px;border-radius:8px;background:rgba(20,14,10,.82);border:1px solid rgba(226,196,142,.35);overflow:hidden}
 .hpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8e2b1e,#d9503a 60%,#e88a5a);transition:width .16s}
-.hpnum{font-size:11px;color:#f0dcc0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hpnum{font-size:11px;color:#fff6e6;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.55)}
 .mtrow{display:flex;align-items:center;gap:6px;width:100%;transition:opacity .2s}
 .mtrow.off{opacity:.62}
-.mtlab{font-size:10.5px;color:#cbb49a;white-space:nowrap}
+.mtlab{font-size:10.5px;color:#f0e2cb;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.5)}
 .mtbar{flex:1;height:10px;border-radius:5px;background:rgba(20,14,10,.8);border:1px solid rgba(200,180,140,.28);overflow:hidden}
 .mtbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6b4a1e,#c9a24a);transition:width .16s}
 .wbm{display:flex;align-items:center;gap:5px;background:rgba(24,18,14,.88);border:1px solid rgba(226,178,100,.45);border-radius:999px;padding:5px 11px;font-size:15px;font-weight:700;color:#f2d9a8;font-variant-numeric:tabular-nums}
@@ -227,7 +227,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.18';
+const GAME_VERSION = '2.19';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -345,7 +345,7 @@ document.body.appendChild(sheetEl);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const money = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const money = (n) => arDigits(String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 // كل رقم ظاهر على الشاشة عربي-هندي — الأرقام اللاتينية ممنوعة في أي نص للاعب
 const AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
 function arDigits(v) { return String(v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; }); }
@@ -775,29 +775,29 @@ SCREENS.home = function () {
     '<p class="tag">طريق واحد. تلات أدوار. بضاعة ممكن تتسرق.</p></div>' +
     (nyOn()
       ? '<div class="card" style="border-color:var(--gold)"><b>كل سنة وانت طيب — قافلة رأس السنة شغالة</b>' +
-        '<p class="tiny muted" style="margin-top:6px">بيع الخان ×2 والتحدي اليومي مكافآته مضاعفة. ينتهي بعد ' + nyLeftText('end') + '.</p>' +
+        '<p class="tiny muted" style="margin-top:6px">بيع الخان ×٢ والتحدي اليومي مكافآته مضاعفة. ينتهي بعد ' + nyLeftText('end') + '.</p>' +
         (nyGiftReady()
           ? '<button class="btn sm" data-act="nygift" style="margin-top:8px">استلم هدية رأس السنة</button>'
           : '<p class="tiny" style="color:var(--gold);margin-top:6px">هدية السنة دي اتلمت ✓</p>') + '</div>'
       : '<div class="card"><div class="kv"><span class="muted">رأس السنة</span><b>بعد ' + nyLeftText('start') + '</b></div>' +
-        '<p class="tiny muted" style="margin-top:6px">في ٣١ ديسمبر و ١ يناير: ألعاب نارية، بيع الخان ×2، وتحدي احتفالي بمكافآت مضاعفة.</p></div>') +
+        '<p class="tiny muted" style="margin-top:6px">في ٣١ ديسمبر و ١ يناير: ألعاب نارية، بيع الخان ×٢، وتحدي احتفالي بمكافآت مضاعفة.</p></div>') +
     '<div class="stats">' +
       '<span class="pill">رحلات: <b>' + fmt(S.runs) + '</b></span>' +
       '<span class="pill">أعلى ربح: <b>' + fmt(S.best) + '</b></span>' +
     '</div>' +
     '<div class="btncol">' +
       roleCard('trader', '', 'التاجر', 'اشتري بضاعة، اختار طريق، ووصّلها. الربح من فرق السعر، والخسارة من الطريق.', 'معاك ' + fmt(S.gold) + ' فضة') +
-      roleCard('thief', '', 'الحرامي', 'راقب قافلة، اختار لحظة الضربة، واهرب باللي لميته.', 'البضاعة المسروقة بتتبيع بـ 60%') +
+      roleCard('thief', '', 'الحرامي', 'راقب قافلة، اختار لحظة الضربة، واهرب باللي لميته.', 'البضاعة المسروقة بتتبيع بـ ٦٠٪') +
       roleCard('hunter', '', 'الصياد', 'اتعاقد مع قافلة واحميها. سمّعتك هي رأس مالك.', 'سمعتك: ' + fmt(S.rep)) +
     '</div>' +
     '<div class="spacer"></div>' +
     '<div class="btnrow">' +
       '<button class="btn ghost sm" data-act="rules">إزاي تلعب</button>' +
       '<button class="btn ghost sm" data-act="daily">تحدي اليوم</button>' +
-      '<button class="btn ghost sm" data-act="store">المخزن (' + (S.storeCrates || 0) + ')</button>' +
+      '<button class="btn ghost sm" data-act="store">المخزن (' + fmt(S.storeCrates || 0) + ')</button>' +
       '<button class="btn ghost sm" data-act="savesheet">الحفظ</button>' +
     '</div>' +
-    '<p class="tiny muted center">طريق برقة · الإصدار ' + GAME_VERSION + '</p>' +
+    '<p class="tiny muted center">طريق برقة · الإصدار ' + arDigits(GAME_VERSION) + '</p>' +
     '<p class="tiny muted center">' + saveLine + '</p>' +
     '</div>';
 };
@@ -996,10 +996,10 @@ SCREENS.store = function () {
   const have = S.storeCrates || 0;
   const cap = storeCap();
   return '<div class="screen">' + topbar() +
-    '<div><h2>المخزن</h2><p class="small muted">مخزن البيت بيفضل معاك بين الرحلات. العربية بتشيل لحد ' + cartMax() + ' صندوق، والمخزن بيكبر معاك — كل توسيع +١٠ صناديق.</p></div>' +
+    '<div><h2>المخزن</h2><p class="small muted">مخزن البيت بيفضل معاك بين الرحلات. العربية بتشيل لحد ' + fmt(cartMax()) + ' صندوق، والمخزن بيكبر معاك — كل توسيع +١٠ صناديق.</p></div>' +
     '<div class="card">' +
-      '<div class="kv"><span class="muted">في المخزن</span><b>\u2066' + have + ' / ' + cap + '\u2069 صندوق</b></div>' +
-      '<div class="kv"><span class="muted">سعر الصندوق</span><b>' + buyPrice() + ' فضة</b></div>' +
+      '<div class="kv"><span class="muted">في المخزن</span><b>\u2066' + fmt(have) + ' / ' + fmt(cap) + '\u2069 صندوق</b></div>' +
+      '<div class="kv"><span class="muted">سعر الصندوق</span><b>' + fmt(buyPrice()) + ' فضة</b></div>' +
     '</div>' +
     '<div class="btnrow">' +
       '<button class="btn sm" data-act="storebuy" data-n="1"' + (S.gold < buyPrice() || have >= cap ? ' disabled' : '') + '>اشتري ١</button>' +
@@ -1033,16 +1033,16 @@ SCREENS.trader = function () {
         '<span class="stars">' + (r.id === 'safe' ? '★' : r.id === 'mid' ? '★★★' : '★★★★★') + '</span>' +
       '</div>' +
       '<p class="why">' + r.desc + '</p>' +
-      '<p class="tiny muted">خطر كمين ' + Math.round(r.risk * 100) + '% · سعر بيع حوالي ' + sale + ' للصندوق</p>' +
+      '<p class="tiny muted">خطر كمين ' + fmt(Math.round(r.risk * 100)) + '% · سعر بيع حوالي ' + fmt(sale) + ' للصندوق</p>' +
     '</button>';
   }).join('');
 
   return '<div class="screen">' +
     topbar() +
-    '<div><h2>سوق الخان</h2><p class="small muted">اشتري بضاعة، اختار طريقك، ووصلها. سعر الشراء ' + buyPrice() + ' للصندوق.</p></div>' +
+    '<div><h2>سوق الخان</h2><p class="small muted">اشتري بضاعة، اختار طريقك، ووصلها. سعر الشراء ' + fmt(buyPrice()) + ' للصندوق.</p></div>' +
     '<div class="qty">' +
       '<button data-act="qty" data-d="1" aria-label="زيادة">+</button>' +
-      '<div class="center"><div class="n">' + qty + '</div><div class="tiny muted">' + crateUnit(qty) + '</div></div>' +
+      '<div class="center"><div class="n">' + arDigits(qty) + '</div><div class="tiny muted">' + crateUnit(qty) + '</div></div>' +
       '<button data-act="qty" data-d="-1" aria-label="تقليل">−</button>' +
     '</div>' +
     '<div class="btnrow">' +
@@ -1058,13 +1058,13 @@ SCREENS.trader = function () {
     '<div class="card' + (RUN.hire ? ' sel' : '') + '">' +
       '<div style="display:flex;align-items:center;gap:12px">' +
         '<div style="flex:1"><h3>صياد مرافق</h3><p class="why">بيقلل الخسارة لو حصل كمين.</p></div>' +
-        '<button class="btn sm ' + (RUN.hire ? 'teal' : 'ghost') + '" style="width:auto;min-width:96px" data-act="hire">' + (RUN.hire ? 'معاك ✓' : HUNTER_FEE + ' فضة') + '</button>' +
+        '<button class="btn sm ' + (RUN.hire ? 'teal' : 'ghost') + '" style="width:auto;min-width:96px" data-act="hire">' + (RUN.hire ? 'معاك ✓' : fmt(HUNTER_FEE) + ' فضة') + '</button>' +
       '</div>' +
     '</div>' +
     '<div class="card' + (RUN.charm ? ' sel' : '') + '">' +
       '<div style="display:flex;align-items:center;gap:12px">' +
         '<div style="flex:1"><h3>حجر حماية</h3><p class="why">بيفكّ كمين واحد بالكامل.</p></div>' +
-        '<button class="btn sm ' + (RUN.charm ? 'teal' : 'ghost') + '" style="width:auto;min-width:96px" data-act="charm">' + (RUN.charm ? 'معاك ✓' : CHARM_PRICE + ' فضة') + '</button>' +
+        '<button class="btn sm ' + (RUN.charm ? 'teal' : 'ghost') + '" style="width:auto;min-width:96px" data-act="charm">' + (RUN.charm ? 'معاك ✓' : fmt(CHARM_PRICE) + ' فضة') + '</button>' +
       '</div>' +
     '</div>' +
     '<h3>الطريق</h3>' +
@@ -1090,6 +1090,7 @@ function startTrader() {
     event: null, events: [], log: [], price: 0
   };
   scheduleEvents();
+  W = null;   // الطريق عالم جديد — مش عالم المدينة
   go('road');
 }
 
@@ -1480,12 +1481,12 @@ function buildCity() {
   }
   return {
     mode: 'city',
-    px: cx, py: cy + 10, camx: cx, camy: cy + 10,
+    px: cx + 1.6, py: cy + 1.4, camx: cx + 1.6, camy: cy + 1.4,
     t: 0, moving: false, walk: 0, run: false, lock: 0,
     objs: objs, evs: [], joy: null, arrived: true, ev: null,
     mobs: [], hp: playerMaxHp(), maxhp: playerMaxHp(),
     nums: [], strike: null, slash: null, parts: [], shake: 0, hitStop: 0, spd: 0,
-    shop: shop, gate: gate, npcs: npcs, shopLock: 0
+    shop: shop, gate: gate, npcs: npcs, shopLock: 0, gateLock: 1
   };
 }
 
@@ -1493,6 +1494,14 @@ function enterCity() {
   W = buildCity();
   if (RUN) RUN.paused = false;
   go('road');
+}
+
+// المدينة هي البيت: اللعبة بتفتح والشخصية جوّاها
+function bootIntoCity() {
+  if (!S.profile) return false;
+  if (!RUN) RUN = { role: 'city', paused: false, crates: 0, lost: 0, log: [], events: [], p: 0, total: 1 };
+  enterCity();
+  return true;
 }
 
 /* واجهة الشاشة */
@@ -1504,7 +1513,7 @@ SCREENS.world = function () {
         '<button class="autob" id="autob" data-act="autotog">تلقائي</button></div>' +
       '<div class="wbm" id="wgoldbox"><span class="cn"></span><b id="wgold">' + money(S.gold) + '</b></div>' +
       '<div class="wbl">' +
-        '<div class="hprow"><span class="hpnum" id="whpnum">' + Math.max(0, Math.round(W ? W.hp : playerMaxHp())) + '/' + playerMaxHp() + '</span><div class="hpbar"><i id="whpfill" style="width:' + (W ? Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) : 100) + '%"></i></div></div>' +
+        '<div class="hprow"><span class="hpnum" id="whpnum">' + fmt(Math.max(0, Math.round(W ? W.hp : playerMaxHp()))) + '/' + fmt(playerMaxHp()) + '</span><div class="hpbar"><i id="whpfill" style="width:' + (W ? Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) : 100) + '%"></i></div></div>' +
         '<div class="mtrow off" id="wmtrow"><span class="mtlab" id="wmtlab">مفيش حصان</span><div class="mtbar"><i id="wmtfill"></i></div></div>' +
       '</div>' +
     '</div>' +
@@ -2023,11 +2032,16 @@ AFTER.world = function () {
         // السوق ما يفتحش لوحده — بيتفتح بس لما اللاعب يقصده
         if (dShop < 2.6 && !W.shopLock) { W.shopLock = 1; toast('السوق قريب — دوس على «السوق»'); }
         const dGate = Math.hypot(W.px - W.gate.x, W.py - W.gate.y);
-        if (dGate < 2.3) {
-          RUN.paused = true;
-          if (RUN.role === 'trader') go('sell'); else finishHunter();
+        if (dGate > 4.6) W.gateLock = 0;
+        if (dGate < 2.4 && !W.gateLock) {
+          W.gateLock = 1;
+          if (RUN && RUN.role === 'trader' && RUN.crates > 0) { RUN.paused = true; go('sell'); return; }
+          if (RUN && RUN.role === 'hunter') { RUN.paused = true; finishHunter(); return; }
+          // من غير دور: البوابة بتطلّعك للعالم تحارب وتطوّر شخصيتك
+          startFree();
           return;
         }
+        if (dGate < 4.2) toast('البوابة — اخرج للطريق');
       } else {
         W.px = clamp(W.px, 3.5, MAP_W - 3.5);
         W.py = clamp(W.py, END_Y - 2, START_Y + 1);
@@ -2146,9 +2160,11 @@ AFTER.world = function () {
         }
       }
       if (window.__stopY && W.py <= window.__stopY) { RUN.paused = true; }
-      if (W.py <= END_Y + 0.4 && !W.arrived) {
+      // الباب بيفتح بنفس الرقم اللي الكلامب بيوقف عنده: آخر الطريق = المدينة
+      const endLim = roadLimitY(S.lv);
+      if (endLim <= END_Y + 0.01 && W.py <= endLim + 0.7 && !W.arrived) {
         W.arrived = true;
-        if (RUN.role === 'trader') { sfx('city'); toast('وصلت المدينة — دوّر على السوق'); enterCity(); } else { RUN.paused = true; finishHunter(); }
+        if (RUN.role === 'trader' || RUN.role === 'free') { sfx('city'); toast('وصلت المدينة — دوّر على السوق'); enterCity(); } else { RUN.paused = true; finishHunter(); }
         return;
       }
     }
@@ -2596,7 +2612,7 @@ AFTER.world = function () {
       const hpf = document.getElementById('whpfill');
       if (hpf) hpf.style.width = Math.max(0, Math.min(100, (W.hp / W.maxhp) * 100)) + '%';
       const hpn = document.getElementById('whpnum');
-      if (hpn) { const t = Math.max(0, Math.round(W.hp)) + '/' + W.maxhp; if (hpn.textContent !== t) hpn.textContent = t; }
+      if (hpn) { const t = fmt(Math.max(0, Math.round(W.hp))) + '/' + fmt(W.maxhp); if (hpn.textContent !== t) hpn.textContent = t; }
       const mt = document.getElementById('wmtrow'), mtf = document.getElementById('wmtfill'), mtl = document.getElementById('wmtlab');
       const mount = RUN && RUN.mount;
       if (mt && mtf) {
@@ -3133,11 +3149,11 @@ function caravanEvent() {
 }
 
 function merchantEvent() {
-  return { title: 'بائع متجول', text: 'راجل واقف على الجنب، عنده صندوق بضاعة بيبيعه بـ 50 فضة بس. حاجة غريبة، بس رخيصة.', opts: [
-    { label: 'اشتري', hint: '50 فضة', fn: function () {
-        if (S.gold < 50) return { text: 'فتّشت في جيبك، مش معاك 50 فضة.', loss: 0 };
+  return { title: 'بائع متجول', text: 'راجل واقف على الجنب، عنده صندوق بضاعة بيبيعه بـ ' + fmt(50) + ' فضة بس. حاجة غريبة، بس رخيصة.', opts: [
+    { label: 'اشتري', hint: fmt(50) + ' فضة', fn: function () {
+        if (S.gold < 50) return { text: 'فتّشت في جيبك، مش معاك ' + fmt(50) + ' فضة.', loss: 0 };
         S.gold -= 50; RUN.crates += 1; persist();
-        return { text: 'اشتريت صندوق بـ 50 فضة. بقى معاك ' + crates(RUN.crates) + '.', loss: 0 };
+        return { text: 'اشتريت صندوق بـ ' + fmt(50) + ' فضة. بقى معاك ' + crates(RUN.crates) + '.', loss: 0 };
       } },
     { label: 'كمّل', hint: '', fn: function () { return { text: 'كمّلت من غير ما تبص ورا.', loss: 0 }; } }
   ] };
@@ -3235,10 +3251,10 @@ SCREENS.market = function () {
     '<span class="pill"><b>' + fmt(S.gold) + '</b> فضة</span></div>' +
     '<h1>سوق المدينة</h1>' +
     '<p class="small muted">الدروب اللي جبتها من الطريق بتتباع هنا بس. السعر بيطلع حسب الندرة.</p>' +
-    '<div class="tabs"><button class="tab' + (tab === 'sell' ? ' on' : '') + '" data-act="mtab" data-t="sell">بيع (' + bag.length + ')</button>' +
-    '<button class="tab' + (tab === 'buy' ? ' on' : '') + '" data-act="mtab" data-t="buy">شراء (' + stock.length + ')</button></div>' +
+    '<div class="tabs"><button class="tab' + (tab === 'sell' ? ' on' : '') + '" data-act="mtab" data-t="sell">بيع (' + fmt(bag.length) + ')</button>' +
+    '<button class="tab' + (tab === 'buy' ? ' on' : '') + '" data-act="mtab" data-t="buy">شراء (' + fmt(stock.length) + ')</button></div>' +
     '<div class="card">' + (tab === 'sell' ? bagRows : stockRows) + '</div>' +
-    '<p class="tiny muted">الشنطة: ' + bag.length + ' قطعة · الفضّة: ' + fmt(S.gold) + '</p></div>';
+    '<p class="tiny muted">الشنطة: ' + fmt(bag.length) + ' قطعة · الفضّة: ' + fmt(S.gold) + '</p></div>';
 };
 
 SCREENS.sheet = function () {
@@ -3266,7 +3282,7 @@ SCREENS.sheet = function () {
       '<div class="kv"><span class="muted">السمعة</span><b>' + (S.rep || 0) + '</b></div>' +
       '<div class="kv"><span class="muted">اليوم</span><b>' + arDigits(S.day) + ' · تحدي اليوم ' + arDigits(dailyState().tasks.filter(function (t) { return t.claimed; }).length) + '/٣</b></div>' +
       '<div class="kv"><span class="muted">الدابة</span><b>' + mount + '</b></div>' +
-      '<div class="kv"><span class="muted">صحة اللاعب</span><b>' + playerMaxHp() + '</b></div>' +
+      '<div class="kv"><span class="muted">صحة اللاعب</span><b>' + fmt(playerMaxHp()) + '</b></div>' +
       '<div class="kv"><span class="muted">الضربة</span><b>' + playerDmg() + '</b></div>' +
     '</div>' +
     '<p class="tiny muted">الشخصيات: ' + (typeof CHARS !== 'undefined' ? CHARS.length : 0) + ' · الوحوش: ذئب · ضبع · عقرب · أفعى · لص صغير · قاطع طريق · فارس متمرد · حارس الوادي · زعيم القبيلة.</p>' +
@@ -3278,7 +3294,7 @@ SCREENS.stable = function () {
   const rows = MOUNTS.map(function (x) {
     const owned = m && m.id === x.id;
     return '<div class="mrow"><div class="mi"><b>' + x.name + (owned ? ' · معاك' : '') + '</b>' +
-      '<span>' + x.desc + '</span><span>صحة ' + x.hp + ' · سرعة ×' + x.spd + '</span></div>' +
+      '<span>' + x.desc + '</span><span>صحة ' + fmt(x.hp) + ' · سرعة ×' + arDigits(x.spd) + '</span></div>' +
       (owned ? '<button class="btn sm ghost" data-act="sttonic" data-id="' + x.id + '">جرعة ' + fmt(x.tonic) + '</button>'
              : '<button class="btn sm" data-act="stbuy" data-id="' + x.id + '"' + (S.gold < x.price ? ' disabled' : '') + '>' + fmt(x.price) + ' فضة</button>') +
       '</div>';
@@ -3288,7 +3304,7 @@ SCREENS.stable = function () {
     '<h1>الإسطبل</h1>' +
     '<p class="small muted">دابة واحدة معاك في الرحلة. بتاخد ٦٠٪ من الضرب بدالك، ولو وقعت بتهرب وبتكمل على رجلك.</p>' +
     '<div class="card">' + rows + '</div>' +
-    (m ? '<p class="small">معاك دلوقتي: <b>' + m.name + '</b> — صحة ' + Math.round(m.hp) + '/' + m.maxhp + ' · جرعات ' + (m.tonics || 0) +
+    (m ? '<p class="small">معاك دلوقتي: <b>' + m.name + '</b> — صحة ' + fmt(Math.round(m.hp)) + '/' + fmt(m.maxhp) + ' · جرعات ' + fmt(m.tonics || 0) +
          ' <button class="btn sm ghost" data-act="strelease">سيبه</button></p>' : '') +
     '</div>';
 };
@@ -3408,7 +3424,7 @@ SCREENS.thiefScout = function () {
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
         '<b>' + t.name + '</b><span class="stars">' + '★'.repeat(t.stars) + '</span>' +
       '</div>' +
-      '<p class="why">' + t.road.emoji + ' ' + t.road.name + ' · ' + (t.escorts ? t.escorts + ' صياد' : 'من غير حماية') + '</p>' +
+      '<p class="why">' + t.road.emoji + ' ' + t.road.name + ' · ' + (t.escorts ? arNum(t.escorts, ['صياد واحد','صيادين','صيادين','صيادين']) : 'من غير حماية') + '</p>' +
       '<p class="tiny muted">حِمل حوالي ' + crates(t.crates) + '</p>' +
     '</button>';
   }).join('');
@@ -3519,11 +3535,11 @@ function escaped() {
     headline: 'هربت. البضاعة بقت فلوس.',
     lines: [
       ['بضاعة مسروقة', crates(RUN.loot)],
-      ['سعر قرية اللصوص', '60 للصندوق'],
+      ['سعر قرية اللصوص', fmt(60) + ' للصندوق'],
       ['الفلوس', plusNum(sold)],
-      ['سمعتك', '+1']
+      ['سمعتك', plusNum(1)]
     ],
-    note: 'السرقة بتدفع 60% من سعر السوق. التجارة الشرعية بتدفع أكتر — لو عندك صبر.'
+    note: 'السرقة بتدفع ٦٠٪ من سعر السوق. التجارة الشرعية بتدفع أكتر — لو عندك صبر.'
   };
   endRun(RUN.result);
 }
@@ -3557,6 +3573,18 @@ SCREENS.hunterContract = function () {
     '</div>';
 };
 
+// طلعة حرة من البوابة: الشخصية لوحدها في العالم — قتال وتطوير، من غير دور
+function startFree() {
+  const road = ROADS[1];
+  RUN = {
+    role: 'free', road: road, total: road.ticks, p: 0, paused: false,
+    crates: 0, spent: 0, lost: 0, log: [], events: [], bonus: 0
+  };
+  scheduleEvents();
+  W = null;   // الطريق عالم جديد — مش عالم المدينة
+  go('road');
+}
+
 function startHunter(c) {
   RUN = {
     role: 'hunter', road: c.road, total: c.road.ticks, p: 0, paused: false,
@@ -3564,6 +3592,7 @@ function startHunter(c) {
     event: null, events: [], log: [], bonus: 0
   };
   scheduleEvents();
+  W = null;   // الطريق عالم جديد — مش عالم المدينة
   go('road');
 }
 
@@ -3576,10 +3605,10 @@ function finishHunter() {
     role: 'hunter', net: pay,
     headline: survived ? 'القافلة وصلت. شغلك خلص.' : 'القافلة اتسرقت في الطريق.',
     lines: [
-      ['الأجر', survived ? plusNum(RUN.fee) : '0'],
+      ['الأجر', survived ? plusNum(RUN.fee) : fmt(0)],
       ['مكافأة', plusNum(RUN.bonus || 0)],
-      ['صناديق وصلت', RUN.crates + ' من ' + (RUN.crates + RUN.lost)],
-      ['سمعتك', survived ? '+1' : '−1']
+      ['صناديق وصلت', fmt(RUN.crates) + ' من ' + fmt(RUN.crates + RUN.lost)],
+      ['سمعتك', survived ? plusNum(1) : minusNum(1)]
     ],
     note: survived
       ? 'سمعتك بتفتحلك عقود أغلى. الصياد اللي القوافل بتوصل معاه بيبقى مطلوب.'
@@ -3664,7 +3693,7 @@ const EXTRA_HANDLERS = {
     const gift = 5000;
     S.gold += gift; S.rep += 10; S.nyGift = nyYear();
     persist();
-    toast('هدية رأس السنة: +' + fmt(gift) + ' فضة و+10 سمعة');
+    toast('هدية رأس السنة: +' + fmt(gift) + ' فضة و' + plusNum(10) + ' سمعة');
     sfx('level'); render();
   },
   khansell: function () {
@@ -3678,7 +3707,7 @@ const EXTRA_HANDLERS = {
       role: 'trader', net: revenue - RUN.spent,
       headline: 'قفلت الرحلة في ' + (RUN.khan ? RUN.khan.name : 'الخان') + '.',
       lines: [
-        ['بعت', crates(RUN.crates) + ' × ' + kp + (nyMul > 1 ? ' (×2 رأس السنة)' : '')],
+        ['بعت', crates(RUN.crates) + ' × ' + arDigits(kp) + (nyMul > 1 ? ' (×٢ رأس السنة)' : '')],
         ['الإيراد', plusNum(revenue)],
         ['التكلفة', minusNum(RUN.spent)],
         ['الفضة دلوقتي', fmt(S.gold)]
@@ -3839,7 +3868,7 @@ const EXTRA_HANDLERS = {
       role: 'trader', net: revenue - RUN.spent,
       headline: revenue >= RUN.spent ? 'ربحت في الرحلة دي.' : 'الرحلة خسرت. حصل.',
       lines: [
-        ['بعت', RUN.crates + ' صندوق × ' + RUN.price],
+        ['بعت', crates(RUN.crates) + ' × ' + arDigits(RUN.price)],
         ['الإيراد', plusNum(revenue)],
         ['التكلفة', minusNum(RUN.spent)],
         ['الفضة دلوقتي', fmt(S.gold)]
@@ -3934,6 +3963,11 @@ let timingRAF = null;
 
 render();
 
+// البداية من جوه المدينة — أي باراميتر اختبار بيتخطى ده
+if (!/[?&](screen|play|selftest|reopen|at|fz)=/.test(location.search)) {
+  setTimeout(function () { try { bootIntoCity(); } catch (e) {} }, 30);
+}
+
 if (location.search.indexOf('selftest') >= 0) {
   setTimeout(selfTest, 60);
 }
@@ -3984,7 +4018,7 @@ if (location.search.indexOf('selftest') >= 0) {
     click('[data-act="road"][data-road="mid"]');
     const qty = RUN.qty;
     click('[data-act="startTrader"]');
-    say('اشتريت ' + qty + ' صندوق، فضة ' + S.gold + '، الشاشة ' + SCREEN);
+    say('اشتريت ' + fmt(qty) + ' صندوق، فضة ' + fmt(S.gold) + '، الشاشة ' + SCREEN);
     if (SCREEN !== 'world' && SCREEN !== 'road') throw new Error('مش دخلت العالم');
 
     // ٣) القيادة بعصا حقيقية (Pointer Events على الكانفس)
@@ -4032,7 +4066,7 @@ if (location.search.indexOf('selftest') >= 0) {
     if (SCREEN === 'sell') {
       const crates = RUN.crates;
       click('[data-act="sell"]');
-      say('بعت ' + crates + ' صندوق، الفضه ' + S.gold + '، الشاشة ' + SCREEN);
+      say('بعت ' + fmt(crates) + ' صندوق، الفضه ' + fmt(S.gold) + '، الشاشة ' + SCREEN);
     }
 
     // ٥ب) سوق المدينة: بيع دروب ثم شراء
