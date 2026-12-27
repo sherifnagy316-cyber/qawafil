@@ -185,6 +185,9 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 .wbr{pointer-events:auto;display:flex;gap:6px}
 .wbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
 .hprow{display:flex;align-items:center;gap:6px;width:100%}
+.chargrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facebox{width:100%;height:132px;display:flex;align-items:center;justify-content:center;background:#140f0e;border-radius:10px;overflow:hidden}
+.facebox img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .num,.hpnum,.mpnum{direction:ltr;display:inline-flex;flex-direction:row;align-items:baseline;gap:2px}
 .num .sl,.hpnum .sl{opacity:.7}
 .mpbar i{background:linear-gradient(90deg,#2f5f96,#63a8e0)!important}
@@ -235,7 +238,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.24';
+const GAME_VERSION = '2.26';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -929,7 +932,7 @@ function mirrorSheet() {
   const cards = CHARS.map(function (c) {
     const on = p.charId === c.id;
     return '<button class="charcard' + (on ? ' sel' : '') + '" data-act="setavatar" data-id="' + c.id + '" style="flex-direction:column;align-items:stretch;gap:4px">' +
-      '<img src="art/face-' + c.id + '.webp" alt="" style="width:100%;height:88px;object-fit:cover;object-position:50% 20%;border-radius:10px">' +
+      '<div class="facebox"><img src="art/face-' + c.id + '.webp" alt=""></div>' +
       '<b style="font-size:13px">' + c.name + '</b>' +
       '<span class="tiny muted">' + c.role + '</span>' +
     '</button>';
@@ -2451,7 +2454,7 @@ AFTER.world = function () {
                 RUN.lost = (RUN.lost || 0) + lostN;
                 W.hp = Math.max(12, Math.round(playerMaxHp() / 2));
                 toast('اتكسّرت العربية! ضاع ' + crates(lostN) + ' — فاضل ' + crates(RUN.crates));
-                if (RUN.crates <= 0) { W.foe = null; RUN.paused = true; go('sell'); return; }
+                if (RUN.crates <= 0) { cartBroken(); return; }
               }
             }
           }
@@ -3711,6 +3714,20 @@ SCREENS.sell = function () {
     '<button class="btn" data-act="sell">بيع</button>' +
     '</div>';
 };
+
+// العربية اتكسرت: نهاية رحلة حقيقية بشاشة، مش قفلة صامتة
+function cartBroken() {
+  if (!RUN) return;
+  W.foe = null; RUN.paused = true;
+  const spent = Math.round(RUN.spent || 0);
+  endRun({
+    role: RUN.role || 'trader', net: -spent, crates: 0,
+    headline: 'العربية اتكسرت',
+    lines: [['البضاعة', 'ضاعت كلها'], ['الخسارة', '−' + fmt(spent)], ['معاك', fmt(S.gold) + ' فضة']],
+    note: 'رجعت المدينة من غير بضاعة. جرّب رحلة أقصر أو سلاح أقوى.',
+    loan: 0
+  });
+}
 
 function endRun(result) {
   if (result && result.net > 0) dailySet('profit', Math.round(result.net));
