@@ -288,7 +288,7 @@ const CHARS = [
   { id:'adam',       origin:'adam', gender:'m', name:'آدم',    role:'الأب الروحي',  line:'الطريق بيمشي على خطوتي، ومحدش بيوقفني.' },
   { id:'eu-male',    origin:'eu', gender:'m', name:'يعقوب',   role:'تاجر بيزنطي',   line:'قماش ونحاس. بيساوم قبل ما يرفع إيده.' },
   { id:'eu-male-2',  origin:'eu', gender:'m', name:'حمزة',  role:'حرس شاب',       line:'لسه صغير، بس أول واحد بيتقدم.' },
-  { id:'eu-male-3',  origin:'eu', gender:'m', name:'خالد',  role:'مقاتل تقيل',    line:'مشي كتير، وشايل تقل أكتر.' },
+  { id:'eu-male-3',  origin:'eu', gender:'m', name:'خالد',  role:'مقاتل ثقيل',    line:'مشي كتير، وشايل تقل أكتر.' },
   { id:'eu-female',  origin:'eu', gender:'f', name:'زينب',   role:'تاجرة أسواق',   line:'بتعرف سعر كل حاجة قبل ما تسأل.' },
   { id:'eu-female-2',origin:'eu', gender:'f', name:'فاطمة',role:'صاحبة خان',     line:'الخان بتاعها بيعرف كل اللي بيمشي على الطريق.' },
   { id:'eu-female-3',origin:'eu', gender:'f', name:'سلمى',  role:'حارسة قافلة',   line:'اتعلمت تحمي قبل ما تتعلم تبيع.' },
@@ -697,7 +697,7 @@ function adamCard() {
     'style="border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;margin-top:10px">' +
     '<img src="art/char-adam.webp" alt="آدم" style="height:104px;width:76px;object-fit:cover;object-position:50% 12%">' +
     '<span style="flex:1"><b style="color:var(--gold)">' + a.name + ' · ' + a.role + '</b>' +
-    '<span class="tiny muted" style="display:block">متاح من أول اللعبة — مبيتهزمش ومبيخسرش حاجة</span>' +
+    '<span class="tiny muted" style="display:block">متاح من أول اللعبة — مبيتهزمش، ومبيخسرش حاجة</span>' +
     '<span class="tiny muted" style="display:block;margin-top:4px">' + a.line + '</span></span></button>';
 }
 
@@ -1036,7 +1036,7 @@ SCREENS.trader = function () {
     '<div><h2>سوق الخان</h2><p class="small muted">اشتري بضاعة، اختار طريقك، ووصلها. سعر الشراء ' + buyPrice() + ' للصندوق.</p></div>' +
     '<div class="qty">' +
       '<button data-act="qty" data-d="1" aria-label="زيادة">+</button>' +
-      '<div class="center"><div class="n">' + qty + '</div><div class="tiny muted">صندوق</div></div>' +
+      '<div class="center"><div class="n">' + qty + '</div><div class="tiny muted">' + crateUnit(qty) + '</div></div>' +
       '<button data-act="qty" data-d="-1" aria-label="تقليل">−</button>' +
     '</div>' +
     '<div class="btnrow">' +
@@ -1134,6 +1134,13 @@ function nyOn() {
 }
 function nyYear() { const n = new Date(); return (n.getMonth() === 0) ? n.getFullYear() - 1 : n.getFullYear(); }
 function crates(n) { return arNum(n, ['صندوق', 'صندوقين', 'صناديق', 'صندوق']); }
+// وحدة الصندوق لوحدها — للعدّادات اللي بيعرضوا الرقم في سطر والكلمة في سطر تحته
+function crateUnit(n) {
+  n = Math.round(Number(n) || 0);
+  if (n === 2) return 'صندوقين';
+  if (n >= 3 && n <= 10) return 'صناديق';
+  return 'صندوق';
+}
 function arNum(n, forms) {
   // forms: [مفرد، مثنى، ٣-١٠، ١١+]
   n = Math.round(n);
