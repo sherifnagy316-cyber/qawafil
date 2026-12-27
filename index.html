@@ -100,6 +100,9 @@ p{margin:0}
   color:var(--ink);font-size:22px;font-weight:700;line-height:1}
 .qty .n{font-size:24px;font-weight:700;color:var(--sand)}
 
+.tscene{position:relative;height:168px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#3a2c22,#241a15);border:1px solid var(--line)}
+.tscene img{position:absolute;bottom:6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+.tcap{position:absolute;top:8px;inset-inline-end:10px;font-size:11px;color:#e6d3b6;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:9px}
 .timing{position:relative;height:64px;border-radius:14px;background:#171213;border:1px solid var(--line);overflow:hidden}
 .timing .zone{position:absolute;inset-block:0}
 .timing .zone.mid{background:rgba(115,168,154,.22)}
@@ -224,7 +227,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.17';
+const GAME_VERSION = '2.18';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -343,7 +346,10 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const money = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-const fmt = n => Math.round(n).toLocaleString('en-US');
+// كل رقم ظاهر على الشاشة عربي-هندي — الأرقام اللاتينية ممنوعة في أي نص للاعب
+const AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
+function arDigits(v) { return String(v).replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; }); }
+const fmt = n => arDigits(Math.round(n).toLocaleString('en-US'));
 const nowTime = ts => {
   try { return new Date(ts || Date.now()).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
   catch (e) { return ''; }
@@ -1147,8 +1153,8 @@ function arNum(n, forms) {
   n = Math.round(n);
   if (n === 1) return forms[0];
   if (n === 2) return forms[1];
-  if (n >= 3 && n <= 10) return n + ' ' + forms[2];
-  return n + ' ' + forms[3];
+  if (n >= 3 && n <= 10) return arDigits(n) + ' ' + forms[2];
+  return arDigits(n) + ' ' + forms[3];
 }
 function nyTarget(which) {
   const n = new Date();
@@ -1216,7 +1222,7 @@ function dailySet(kind, value) {
 
 function plusNum(n) { return '\u2066+' + fmt(n) + '\u2069'; }
 function minusNum(n) { return '\u2066\u2212' + fmt(n) + '\u2069'; }
-function zoneLabel(bm) { return '\u2066' + bm.lo + '–' + bm.hi + '\u2069'; }
+function zoneLabel(bm) { return '\u2066' + arDigits(bm.lo) + '–' + arDigits(bm.hi) + '\u2069'; }
 // ساعات اليوم على الطريق: الفجر ٥، الضهر ١٢، المغرب ١٩
 function nightFactor(h) {
   if (h >= 7 && h < 18) return 0;
@@ -1230,7 +1236,7 @@ function fmtHour(h) {
   const mm = Math.floor((h - Math.floor(h)) * 60);
   const ap = hh >= 12 ? 'م' : 'ص';
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
-  return h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap;
+  return arDigits(h12 + ':' + (mm < 10 ? '0' : '') + mm) + ' ' + ap;
 }
 function biomeAt(y) {
   for (let i = 0; i < BIOMES.length; i++) {
@@ -1993,11 +1999,11 @@ AFTER.world = function () {
         if (zb !== W.zone) {
           W.zone = zb;
           if (zb.lo > S.lv + WALL_GAP) {
-            toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + '\u2066' + zb.lo + '–' + zb.hi + '\u2069' + ' ومستواك ' + S.lv);
+            toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + zoneLabel(zb) + ' ومستواك ' + arDigits(S.lv));
             W.warnT = 2.4;
             sfx('hurt');
           } else if (zb.lo <= S.lv) {
-            toast('دخلت ' + zb.name + ' · وحوش ' + '\u2066' + zb.lo + '–' + zb.hi + '\u2069');
+            toast('دخلت ' + zb.name + ' · وحوش ' + zoneLabel(zb));
           }
         }
         if (W.warnT > 0) W.warnT -= dt;
@@ -2174,7 +2180,7 @@ AFTER.world = function () {
               while (S.xp >= needXp(S.lv)) { S.xp -= needXp(S.lv); S.lv++; ups++; }
               if (ups) { W.maxhp = playerMaxHp(); W.hp = W.maxhp; sfx('level'); W.shake = 5; }
               persist();
-              toast('وقع! +' + gain + ' خبرة' + (ups ? ' · مستوى ' + S.lv + ' جديد' : '') + ' · ' + drop.name);
+              toast('وقع! ' + plusNum(gain) + ' خبرة' + (ups ? ' · مستوى ' + arDigits(S.lv) + ' جديد' : '') + ' · ' + drop.name);
             }
           }
         }
@@ -2576,7 +2582,7 @@ AFTER.world = function () {
         const fn = document.getElementById('fname');
         if (fn && fn.textContent !== W.foe.name) fn.textContent = W.foe.name;
         const fm = document.getElementById('fmeta');
-        const mt = 'ليفل ' + W.foe.lv + ' · ' + Math.max(0, Math.round(W.foe.hp)) + ' / ' + W.foe.maxhp;
+        const mt = 'ليفل ' + arDigits(W.foe.lv) + ' · ' + fmt(Math.max(0, Math.round(W.foe.hp))) + ' / ' + fmt(W.foe.maxhp);
         if (fm && fm.textContent !== mt) fm.textContent = mt;
       }
     }
@@ -2619,7 +2625,7 @@ AFTER.world = function () {
       if (z.classList.contains('danger') !== danger) z.classList.toggle('danger', danger);
       const txt = (W.mode === 'city' ? 'المدينة' : (biomeAt(W.py).name + ' · ' + zoneLabel(biomeAt(W.py)))) +
                   ' · ' + (isNight(W.hour || 12) ? '🌙 ' : '☀️ ') + fmtHour(W.hour || 12) +
-                  ' · مستوى ' + S.lv + ' · ' + crates(RUN.crates);
+                  ' · مستوى ' + arDigits(S.lv) + ' · ' + crates(RUN.crates);
       if (z.textContent !== txt) z.textContent = txt;
     }
     // العصا متطابقة مع حالة الإدخال — مفيش عصا بتفضل مرسومة من غير سبب
@@ -3053,7 +3059,7 @@ function ambushEvent() {
         } },
       { label: 'اهجم عليه', hint: 'بتنهي الكمين بسرعة، بس بتسيب العربية', fn: function () {
           RUN.strength -= 1;
-          if (Math.random() < clamp(0.5 + wAtk() * 0.06, 0.3, 0.9)) { RUN.bonus = (RUN.bonus || 0) + 120; return { text: 'لحقته قبل ما يوصل. الحرامي وقع، ولقيت في جيبه 120 فضة.', loss: 0 }; }
+          if (Math.random() < clamp(0.5 + wAtk() * 0.06, 0.3, 0.9)) { RUN.bonus = (RUN.bonus || 0) + 120; return { text: 'لحقته قبل ما يوصل. الحرامي وقع، ولقيت في جيبه ' + fmt(120) + ' فضة.', loss: 0 }; }
           const n = loseCrates(2, 'العربية اتضربت وانت بعيد');
           return { text: 'هرب منك ورجع للعربية.' + (n ? ' ضاع ' + crates(n) + '.' : ''), loss: n };
         } },
@@ -3158,7 +3164,7 @@ function thiefEvent() {
     { label: 'قاتله', hint: 'سلاحك: ' + wName(), fn: function () {
         if (Math.random() < clamp(0.45 + wAtk() * 0.06, 0.3, 0.88)) {
           RUN.bonus = (RUN.bonus || 0) + 150;
-          return { text: 'ضربته بال' + wName() + ' قبل ما يرفع سيفه. وقع، ولقيت في جيبه 150 فضة. القافلة عدّت سليمة.', loss: 0 };
+          return { text: 'ضربته بال' + wName() + ' قبل ما يرفع سيفه. وقع، ولقيت في جيبه ' + fmt(150) + ' فضة. القافلة عدّت سليمة.', loss: 0 };
         }
         const n = loseCrates(2, 'الحرامي ضرب العربية وانت بتقاتله');
         return { text: 'سيفه طلع أسرع منك. لف حواليك وضرب العربية.' + (n ? ' ضاع ' + crates(n) + '.' : ''), loss: n };
@@ -3176,8 +3182,8 @@ function thiefEvent() {
 }
 
 function tollEvent() {
-  return { title: 'بوابة المعبر', text: 'حاجز خشب على الطريق، وراجل بيقول: المرور بـ 80 فضة، أو لف من الطريق الترابي.', opts: [
-    { label: 'ادفع 80', hint: '', fn: function () {
+  return { title: 'بوابة المعبر', text: 'حاجز خشب على الطريق، وراجل بيقول: المرور بـ ' + fmt(80) + ' فضة، أو لف من الطريق الترابي.', opts: [
+    { label: 'ادفع ' + fmt(80), hint: '', fn: function () {
         const c = Math.min(80, S.gold); S.gold -= c; persist();
         return { text: 'دفعت ' + fmt(c) + ' فضة وعديت.', loss: 0 };
       } },
@@ -3201,7 +3207,7 @@ SCREENS.event = function () {
           '<b>' + o.label + '</b>' + (o.hint ? '<span>' + o.hint + '</span>' : '') + '</button>';
       }).join('') + '</div>';
   return '<div class="screen">' + topbar() +
-    '<div><h2>' + ev.title + '</h2><p class="small muted">' + RUN.road.name + ' · ' + Math.round((RUN.p / RUN.total) * 100) + '% من الطريق</p></div>' +
+    '<div><h2>' + ev.title + '</h2><p class="small muted">' + RUN.road.name + ' · ' + fmt(Math.round((RUN.p / RUN.total) * 100)) + '% من الطريق</p></div>' +
     body + '</div>';
 };
 
@@ -3241,7 +3247,7 @@ SCREENS.sheet = function () {
   const wk = (WEAPONS[p.origin] || []).filter(function (w) { return w.id === p.weaponId; })[0];
   const need = needXp(S.lv);
   const pct = Math.max(0, Math.min(100, Math.round((S.xp / need) * 100)));
-  const mount = RUN && RUN.mount ? (RUN.mount.name + ' · صحة \u2066' + Math.round(RUN.mount.hp) + '/' + RUN.mount.maxhp + '\u2069') : 'مفيش دابة';
+  const mount = RUN && RUN.mount ? (RUN.mount.name + ' · صحة \u2066' + fmt(Math.round(RUN.mount.hp)) + '/' + fmt(RUN.mount.maxhp) + '\u2069') : 'مفيش دابة';
   return '<div class="screen"><div class="topbar"><button class="btn ghost sm" data-act="sheetclose">رجوع</button>' +
     '<span class="pill"><b>' + fmt(S.gold) + '</b> فضة</span></div>' +
     '<h1>ورقة الشخصيات</h1>' +
@@ -3249,16 +3255,16 @@ SCREENS.sheet = function () {
       '<img src="art/char-' + (p.charId || 'eu-male') + '.webp" alt="" style="height:104px;width:76px;object-fit:cover;object-position:50% 12%;border-radius:10px">' +
       '<div style="flex:1"><b style="font-size:17px">' + (ch ? ch.name : 'التاجر') + '</b>' +
       '<div class="small muted">' + (p.origin === 'adam' ? 'الأب الروحي' : p.origin === 'cn' ? 'الصين' : p.origin === 'af' ? 'إفريقيا' : 'الشام') + ' · ' + (wk ? wk.name : 'سلاح') + '</div>' +
-      '<div class="small">المستوى <b>' + S.lv + '</b></div>' +
+      '<div class="small">المستوى <b>' + arDigits(S.lv) + '</b></div>' +
       '<div class="bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="tiny muted">\u2066' + S.xp + ' / ' + need + '\u2069 خبرة</div></div>' +
+      '<div class="tiny muted">\u2066' + fmt(S.xp) + ' / ' + fmt(need) + '\u2069 خبرة</div></div>' +
     '</div>' +
     '<div class="card">' +
       '<div class="kv"><span class="muted">الفضة</span><b>' + fmt(S.gold) + '</b></div>' +
-      '<div class="kv"><span class="muted">الرحلات</span><b>' + S.runs + '</b></div>' +
+      '<div class="kv"><span class="muted">الرحلات</span><b>' + fmt(S.runs) + '</b></div>' +
       '<div class="kv"><span class="muted">أفضل رحلة</span><b>' + fmt(S.best) + '</b></div>' +
       '<div class="kv"><span class="muted">السمعة</span><b>' + (S.rep || 0) + '</b></div>' +
-      '<div class="kv"><span class="muted">اليوم</span><b>' + S.day + ' · تحدي اليوم ' + dailyState().tasks.filter(function (t) { return t.claimed; }).length + '/3</b></div>' +
+      '<div class="kv"><span class="muted">اليوم</span><b>' + arDigits(S.day) + ' · تحدي اليوم ' + arDigits(dailyState().tasks.filter(function (t) { return t.claimed; }).length) + '/٣</b></div>' +
       '<div class="kv"><span class="muted">الدابة</span><b>' + mount + '</b></div>' +
       '<div class="kv"><span class="muted">صحة اللاعب</span><b>' + playerMaxHp() + '</b></div>' +
       '<div class="kv"><span class="muted">الضربة</span><b>' + playerDmg() + '</b></div>' +
@@ -3294,7 +3300,7 @@ SCREENS.khan = function () {
   const revenue = RUN.crates * kp;
   const net = revenue - RUN.spent;
   return '<div class="screen">' + topbar() +
-    '<div><h2>' + kh.name + '</h2><p class="small muted">خان على الطريق: بيشتري بضاعتك بسعر أقل من المدينة (' + kp + ' للصندوق بدل ' + RUN.price + ') وبيسيبك تقفل الرحلة هنا بدل ما ترجع.</p></div>' +
+    '<div><h2>' + kh.name + '</h2><p class="small muted">خان على الطريق: بيشتري بضاعتك بسعر أقل من المدينة (' + fmt(kp) + ' للصندوق بدل ' + fmt(RUN.price) + ') وبيسيبك تقفل الرحلة هنا بدل ما ترجع.</p></div>' +
     '<div class="card">' +
       '<div class="kv"><span class="muted">بضاعة معاك</span><b>' + crates(RUN.crates) + '</b></div>' +
       '<div class="kv"><span class="muted">سعر الخان</span><b>' + kp + ' للصندوق</b></div>' +
@@ -3313,7 +3319,7 @@ SCREENS.sell = function () {
   const revenue = RUN.crates * RUN.price;
   const net = revenue - RUN.spent;
   return '<div class="screen">' + topbar() +
-    '<div><h2>وصلت السوق 🏛️</h2><p class="small muted">سعر النهاردة ' + RUN.price + ' للصندوق. البضاعة اللي وصلت: ' + RUN.crates + ' من ' + (RUN.crates + RUN.lost) + '.</p></div>' +
+    '<div><h2>وصلت السوق 🏛️</h2><p class="small muted">سعر النهاردة ' + fmt(RUN.price) + ' للصندوق. البضاعة اللي وصلت: ' + arDigits(RUN.crates) + ' من ' + (RUN.crates + RUN.lost) + '.</p></div>' +
     '<div class="card">' +
       '<div class="kv"><span class="muted">تكلفة الرحلة</span><b>−' + fmt(RUN.spent) + '</b></div>' +
       '<div class="kv"><span class="muted">قيمة البيع</span><b>+' + fmt(revenue) + '</b></div>' +
@@ -3418,6 +3424,13 @@ SCREENS.thiefApproach = function () {
   const t = RUN.target;
   return '<div class="screen">' + topbar() +
     '<div><h2>' + t.name + '</h2><p class="small muted">' + t.road.name + ' · ' + (t.escorts ? t.escorts + ' صياد بيحرس' : 'من غير حماية') + '</p></div>' +
+    '<div class="tscene">' +
+      '<span class="tcap">' + t.road.name + ' · القافلة قدامك</span>' +
+      '<img src="art/world/cart.webp" alt="" style="height:96px;inset-inline-end:14%">' +
+      '<img src="art/world/mount-horse.webp" alt="" style="height:86px;inset-inline-end:44%">' +
+      '<img src="art/world/people-2.webp" alt="" style="height:78px;inset-inline-end:2%">' +
+      '<img src="art/world/thief.webp" alt="" style="height:104px;inset-inline-start:4%;bottom:2px">' +
+    '</div>' +
     '<div class="card"><p>إنت مستخبي ورا الصخر. الصياد بيلف حوالين العربية. اضرب في اللحظة اللي يكون فيها بعيد.</p></div>' +
     '<div class="timing">' +
       '<div class="zone mid" style="inset-inline-start:35%;width:30%"></div>' +
@@ -3446,13 +3459,18 @@ AFTER.thiefApproach = function () {
 
 SCREENS.thiefEscape = function () {
   return '<div class="screen">' + topbar() +
-    '<div><h2>اهرب! 🏃</h2><p class="small muted">معاك ' + crates(RUN.loot) + '. الصياد وراك. دوس بسرعة.</p></div>' +
+    '<div><h2>اهرب!</h2><p class="small muted">معاك ' + crates(RUN.loot) + '. الصياد وراك. دوس بسرعة.</p></div>' +
+    '<div class="tscene">' +
+      '<span class="tcap">' + crates(RUN.loot) + ' على كتفك</span>' +
+      '<img src="art/world/thief-run.webp" alt="" style="height:138px;inset-inline-start:6%;bottom:4px">' +
+      '<img src="art/world/people-2.webp" alt="" style="height:84px;inset-inline-end:6%">' +
+    '</div>' +
     '<div class="card">' +
       '<p class="tiny muted">المسافة</p><div class="bar"><i id="escbar" style="width:0%"></i></div>' +
       '<p class="tiny muted" style="margin-top:8px">الصياد</p><div class="bar red"><i id="chasebar" style="width:0%"></i></div>' +
     '</div>' +
     '<div class="spacer"></div>' +
-    '<button class="btn danger" data-act="sprint" style="min-height:88px;font-size:22px">اجري 🏃</button>' +
+    '<button class="btn danger" data-act="sprint" style="min-height:88px;font-size:22px">اجري</button>' +
     '</div>';
 };
 
@@ -3826,7 +3844,7 @@ const EXTRA_HANDLERS = {
         ['التكلفة', minusNum(RUN.spent)],
         ['الفضة دلوقتي', fmt(S.gold)]
       ],
-      note: RUN.lost ? ('ضاع في الطريق ' + RUN.lost + ' صندوق. الطريق الآمن بيدفع أقل بس بيوصل.' ) : 'وصلت بكل البضاعة. الطريق النضيف بيكسب أقل، بس مفيش فيه خسارة.'
+      note: RUN.lost ? ('ضاع في الطريق ' + fmt(RUN.lost) + ' صندوق. الطريق الآمن بيدفع أقل بس بيوصل.' ) : 'وصلت بكل البضاعة. الطريق النضيف بيكسب أقل، بس مفيش فيه خسارة.'
     };
     endRun(RUN.result);
   },
