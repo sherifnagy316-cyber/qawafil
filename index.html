@@ -227,7 +227,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 const SAVE_KEY = 'qawafil.save.v1';
 const SAVE_BAK = 'qawafil.save.backup.v1';
-const GAME_VERSION = '2.20';
+const GAME_VERSION = '2.21';
 const STORE_MAX = 30;          // مخزن البيت
 const CART_MAX = 20;           // اللي العربية بتشيله
 const SAVE_VERSION = 2;
@@ -580,6 +580,7 @@ function toast(msg) {
 }
 
 function showSheet(html) {
+  hideToast();   // مفيش توست عالم بيفضل مرسوم فوق شاشة تانية
   sheetEl.innerHTML = '<div class="sheet" data-act="closesheet"><div class="inner" data-stop="1">' + html + '</div></div>';
 }
 function closeSheet() { sheetEl.innerHTML = ''; }
@@ -599,7 +600,7 @@ function render() {
   window.scrollTo(0, 0);
 }
 
-function go(screen) { SCREEN = screen; render(); }
+function go(screen) { hideToast(); SCREEN = screen; render(); }
 
 function topbar() {
   return '<div class="topbar">' +
@@ -1138,7 +1139,9 @@ function scheduleEvents() {
   if (r.ambush >= 1) list.push({ p: Math.round(RUN.total * 0.34), type: 'ambush' });
   if (r.ambush >= 2) list.push({ p: Math.round(RUN.total * 0.62), type: 'ambush' });
   if (r.ambush >= 3) list.push({ p: Math.round(RUN.total * 0.86), type: 'ambush' });
-  list.push({ p: Math.round(RUN.total * 0.22), type: 'thief' });   // كمين الحرامي — بيقف في نص الطريق
+  // كمين الحرامي بيقف في نص الطريق — بس لازم يبقى جوّه الجزء اللي مستواك بيوصله
+  const reach = clamp((START_Y - roadLimitY(S.lv)) / (START_Y - END_Y), 0.05, 1);
+  list.push({ p: Math.round(RUN.total * Math.min(0.22, reach * 0.72)), type: 'thief' });
   const flavor = ['storm', 'caravan', 'merchant', 'toll'][ri(0, 3)];
   list.push({ p: Math.round(RUN.total * 0.48), type: flavor });
   RUN.events = list.sort(function (a, b) { return a.p - b.p; }).map(function (e) { e.done = false; return e; });
@@ -2047,11 +2050,11 @@ AFTER.world = function () {
         if (zb !== W.zone) {
           W.zone = zb;
           if (zb.lo > S.lv + WALL_GAP) {
-            toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + zoneLabel(zb) + ' ومستواك ' + arDigits(S.lv));
+            if (!W.ev) toast('منطقة خطرة: ' + zb.name + ' · وحوش ' + zoneLabel(zb) + ' ومستواك ' + arDigits(S.lv));
             W.warnT = 2.4;
             sfx('hurt');
           } else if (zb.lo <= S.lv) {
-            toast('دخلت ' + zb.name + ' · وحوش ' + zoneLabel(zb));
+            if (!W.ev) toast('دخلت ' + zb.name + ' · وحوش ' + zoneLabel(zb));
           }
         }
         if (W.warnT > 0) W.warnT -= dt;
@@ -2063,13 +2066,13 @@ AFTER.world = function () {
         toast('شربت جرعة للدابة — صحتها ' + Math.round(RUN.mount.hp));
       }
       }
-      if (W.mode === 'city') {
+      if (W.mode === 'city' && SCREEN === 'road') {   // منطق المدينة بيشتغل بس وهي معروضة
         W.px = clamp(W.px, 4, CITY_W - 4);
         W.py = clamp(W.py, 4, CITY_H - 4);
         const dShop = Math.hypot(W.px - W.shop.x, W.py - W.shop.y);
         if (dShop > 4.6) W.shopLock = 0;
         // السوق ما يفتحش لوحده — بيتفتح بس لما اللاعب يقصده
-        if (dShop < 2.6 && !W.shopLock) { W.shopLock = 1; toast('السوق قريب — دوس على «السوق»'); }
+        if (dShop < 2.6 && !W.shopLock && !sheetEl.innerHTML) { W.shopLock = 1; toast('السوق قريب — دوس على «السوق»'); }
         const dGate = Math.hypot(W.px - W.gate.x, W.py - W.gate.y);
         if (dGate > 4.6) W.gateLock = 0;
         if (dGate < 2.4 && !W.gateLock) {
@@ -2083,7 +2086,8 @@ AFTER.world = function () {
           startFree();   // من غير دور: قتال وتطوير
           return;
         }
-        if (dGate < 4.2) toast('البوابة — اخرج للطريق');
+        if (dGate > 5.4) W.gateHint = 0;
+        if (dGate < 4.2 && dGate >= 2.4 && !W.gateHint && !sheetEl.innerHTML) { W.gateHint = 1; toast('البوابة — اخرج للطريق'); }
       } else {
         W.px = clamp(W.px, 3.5, MAP_W - 3.5);
         W.py = clamp(W.py, END_Y - 2, START_Y + 1);
@@ -2095,11 +2099,14 @@ AFTER.world = function () {
         if (e.done || W.foe || W.ev) continue;
         const yLo = Math.min(py0, W.py) - 2.6, yHi = Math.max(py0, W.py) + 2.6;
         // الحرامي بيوقفك قريب: لو بعيد عنك ما بيتفعّلش، عشان يبان في الكادر مع القافلة
-        if (e.type === 'thief' && Math.abs(W.py - e.y) > 1.8) continue;
-        if (e.y >= yLo && e.y <= yHi && Math.abs(W.px - e.x) < 7) {
+        if (e.type === 'thief' && (W.py - e.y) > 4) continue;   // لسه بعيد عنه — بس لو قرب بيفتح
+        // الحرامي بيقف في وشك إنت — مش على جنب الطريق
+        const nearX = (e.type === 'thief') ? true : (Math.abs(W.px - e.x) < 7);
+        if (e.type === 'thief') e.x = W.px;
+        if (e.y >= yLo && e.y <= yHi && nearX) {
           e.done = true;
           if (e.type === 'thief') {
-            W.ev = buildEvent('thief'); W.ev.kind = 'thief'; W.thiefRef = e; W.thiefAt = { x: e.x, y: e.y };
+            hideToast(); W.ev = buildEvent('thief'); W.ev.kind = 'thief'; W.thiefRef = e; W.thiefAt = { x: e.x, y: e.y };
             RUN.paused = true;
             render(); return;
           }
@@ -2110,7 +2117,7 @@ AFTER.world = function () {
             W.foe = mb; mb.cd = 1.5;
             toast('كمين! ' + mb.name + ' ليفل ' + mb.lv + ' جاي ناحية القافلة');
           } else {
-            W.ev = buildEvent(e.type); W.ev.kind = e.type;
+            hideToast(); W.ev = buildEvent(e.type); W.ev.kind = e.type;
             render(); return;
           }
         }
